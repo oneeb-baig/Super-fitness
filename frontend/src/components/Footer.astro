@@ -1,0 +1,117 @@
+---
+interface Props {
+  variant?: 'compact' | 'homepage' | 'inventory';
+}
+
+const { variant = 'compact' } = Astro.props;
+const phone = '+13362138397';
+---
+
+{variant !== 'compact' && (
+  <footer id="contact" class:list={['home-footer', variant === 'inventory' && 'inventory-footer']}>
+    {variant === 'inventory' && (
+      <div class="container-sf inventory-compact-content">
+        <div class="inventory-compact-intro">
+          <p class="eyebrow">Talk to Bryce</p>
+          <a class="btn btn-red" href={`tel:${phone}`}>Call 336-213-8397</a>
+          <p>Sales Floor Support · Mon-Fri 9-5</p>
+          <img class="footer-logo" src="/images/logo-full.png" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" loading="lazy" />
+        </div>
+        <div>
+          <h2 class="footer-title font-display">Showroom</h2>
+          <address>908 Sandy Cross Rd,<br />Burlington, NC 27217<br />Mon-Fri 9-5 · Sat by appointment · Sun closed</address>
+        </div>
+        <div>
+          <h2 class="footer-title font-display">Direct sales</h2>
+          <p><a href={`tel:${phone}`}>Bryce 336-213-8397</a><br /><a href="tel:+13365169650">Steven 336-516-9650</a></p>
+          <p>Shop today · Sell to us · Delivery</p>
+        </div>
+        <div>
+          <h2 class="footer-title font-display">New arrivals by email</h2>
+          <form class="inventory-newsletter" aria-label="Email signup preview">
+            <fieldset disabled>
+              <label class="sr-only" for="inventory-newsletter-email">Email address</label>
+              <input id="inventory-newsletter-email" type="email" placeholder="Email address" />
+              <button class="btn btn-yellow" type="button">Subscribe</button>
+            </fieldset>
+          </form>
+        </div>
+      </div>
+    )}
+
+    <div class:list={['container-sf', 'home-footer-grid', variant === 'inventory' && 'inventory-footer-desktop-grid']}>
+      <div class="home-footer-company">
+        <img class="home-footer-logo" src="/images/logo-full.png" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" loading="eager" />
+        <address>908 Sandy Cross Rd,<br />Burlington, NC 27217</address>
+      </div>
+      <div>
+        <h2>Store hours</h2>
+        <p>Mon-Fri 9am-5pm<br />Sat by appointment<br />Sun closed</p>
+      </div>
+      <div>
+        <h2>Sales</h2>
+        <p><a href={`tel:${phone}`}>Bryce 336-213-8397</a><br /><a href="tel:+13365169650">Steven 336-516-9650</a></p>
+        <p class="home-footer-sales-links"><a href="/inventory">Shop Equipment</a><br /><a href="/#sell">Sell Equipment</a></p>
+      </div>
+      <div>
+        <h2>Newsletter</h2>
+        <form class="home-newsletter" aria-label="Email signup preview">
+          <fieldset disabled>
+            <label class="sr-only" for="home-newsletter-email">Email address</label>
+            <input id="home-newsletter-email" type="email" placeholder="Your email" />
+            <button class="home-btn home-btn-yellow" type="button">Subscribe</button>
+          </fieldset>
+        </form>
+      </div>
+    </div>
+
+    {variant === 'homepage' && (
+      <div class="container-sf home-footer-mobile-grid">
+        <div class="home-footer-company">
+          <img class="home-footer-logo" src="/images/logo-full.png" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" loading="lazy" />
+          <address>908 Sandy Cross Rd,<br />Burlington, NC 27217</address>
+        </div>
+        <div>
+          <h2>Showroom</h2>
+          <address>908 Sandy Cross Rd,<br />Burlington, NC 27217<br />Mon-Fri 9-5 · Sat by appointment · Sun closed</address>
+        </div>
+        <div>
+          <h2>Direct sales</h2>
+          <p><a href={`tel:${phone}`}>Bryce 336-213-8397</a><br /><a href="tel:+13365169650">Steven 336-516-9650</a></p>
+          <p>Shop today · Sell to us · Delivery</p>
+        </div>
+        <div>
+          <h2>New arrivals by email</h2>
+          <form class="home-newsletter" aria-label="Email signup preview">
+            <fieldset disabled>
+              <label class="sr-only" for="home-mobile-newsletter-email">Email address</label>
+              <input id="home-mobile-newsletter-email" type="email" placeholder="Email address" />
+              <button class="home-btn home-btn-yellow" type="button">Subscribe</button>
+            </fieldset>
+          </form>
+        </div>
+      </div>
+    )}
+  </footer>
+)}
+
+{variant === 'compact' && (
+  <footer id="contact" class="site-footer">
+    <div class="container-sf footer-grid">
+      <div>
+        <p class="eyebrow">Talk to Bryce</p>
+        <a class="btn btn-red" href={`tel:${phone}`}>Call 336-213-8397</a>
+        <p>Sales Floor Support · Mon-Fri 9-5</p>
+        <img class="footer-logo" src="/images/logo-full.png" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" loading="lazy" />
+      </div>
+      <div><h2 class="footer-title font-display">Showroom</h2><address>908 Sandy Cross Rd,<br />Burlington, NC 27215<br />Mon-Fri 9-5 · Sat by appointment · Sun closed</address></div>
+      <div><h2 class="footer-title font-display">Direct sales</h2><p><a href={`tel:${phone}`}>Bryce 336-213-8397</a><br /><a href="tel:+13365169650">Steven 336-516-9650</a></p><p>Shop today · Sell to us · Delivery</p></div>
+      <div>
+        <h2 class="footer-title font-display">New arrivals by email</h2>
+        <div class="footer-signup-preview" aria-label="Email signup preview"><span>Email address</span><span class="btn btn-yellow" aria-disabled="true" title="Email signup will be connected in Phase 4">Subscribe</span></div>
+        <p class="preview-note">Email signup will be connected with the approved customer forms in Phase 4.</p>
+      </div>
+    </div>
+    <div class="container-sf footer-bottom">Frontend design preview · Temporary catalog data</div>
+  </footer>
+)}

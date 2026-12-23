@@ -1,0 +1,138 @@
+---
+import HiddenFilters from './HiddenFilters.astro';
+import {
+  allFloorStockCount,
+  conditionOptions,
+  priceOptions,
+  sidebarBrandOptions,
+  sidebarCategoryOptions,
+} from '../data/filterOptions';
+import type { PriceRange, ProductCondition, ProductSort } from '../types';
+
+interface Props {
+  idPrefix: string;
+  search: string;
+  sort: ProductSort;
+  selectedCategories: string[];
+  selectedBrands: string[];
+  selectedConditions: ProductCondition[];
+  selectedPriceRanges: PriceRange[];
+  variant?: 'sidebar' | 'sheet';
+  includeCategories?: boolean;
+}
+
+const {
+  idPrefix,
+  search,
+  sort,
+  selectedCategories,
+  selectedBrands,
+  selectedConditions,
+  selectedPriceRanges,
+  variant = 'sidebar',
+  includeCategories = true,
+} = Astro.props;
+
+const categoryIsSelected = (value: string, slugs: string[]): boolean =>
+  selectedCategories.includes(value) || slugs.every((slug) => selectedCategories.includes(slug));
+const brandIsSelected = (value: string, slugs: string[]): boolean =>
+  selectedBrands.includes(value) || slugs.every((slug) => selectedBrands.includes(slug));
+---
+
+<form
+  id={idPrefix}
+  class:list={['catalog-filter-form', `catalog-filter-form-${variant}`]}
+  action="/inventory"
+  method="get"
+>
+  <HiddenFilters
+    search={search}
+    categories={[]}
+    brands={[]}
+    conditions={[]}
+    priceRanges={[]}
+    sort={sort}
+    includeSelections={false}
+  />
+
+  {includeCategories && (
+    <fieldset class="filter-group sidebar-category-group">
+      <legend>Inventory</legend>
+      <div class="sidebar-category-list">
+        <label class="sidebar-category-option sidebar-category-all">
+          <input type="checkbox" name="category" value="" checked={selectedCategories.length === 0} />
+          <span class="sidebar-check" aria-hidden="true"></span>
+          <span class="sidebar-option-label">All Floor Stock</span>
+          <span class="sidebar-option-count">{allFloorStockCount}</span>
+        </label>
+        {sidebarCategoryOptions.map((option) => (
+          <label class="sidebar-category-option">
+            <input
+              type="checkbox"
+              name="category"
+              value={option.value}
+              checked={categoryIsSelected(option.value, option.slugs)}
+            />
+            <span class="sidebar-check" aria-hidden="true"></span>
+            <span class="sidebar-option-label">{option.label}</span>
+            <span class="sidebar-option-count">{option.count}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )}
+
+  <fieldset class="filter-group">
+    <legend>Condition</legend>
+    <div class="sidebar-check-list">
+      {conditionOptions.map((option) => (
+        <label class="sidebar-check-option">
+          <input
+            type="checkbox"
+            name="condition"
+            value={option.value}
+            checked={selectedConditions.includes(option.value)}
+          />
+          <span class="sidebar-option-label">{option.label}</span>
+          <span class="sidebar-option-count">{option.count}</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+
+  <fieldset class="filter-group">
+    <legend>Price range</legend>
+    <div class="sidebar-check-list">
+      {priceOptions.map((option) => (
+        <label class="sidebar-check-option">
+          <input
+            type="checkbox"
+            name="price"
+            value={option.value}
+            checked={selectedPriceRanges.includes(option.value)}
+          />
+          <span class="sidebar-option-label">{option.label}</span>
+          <span class="sidebar-option-count">{option.count}</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+
+  <fieldset class="filter-group">
+    <legend>Top brands</legend>
+    <div class="sidebar-check-list">
+      {sidebarBrandOptions.map((option) => (
+        <label class="sidebar-check-option">
+          <input
+            type="checkbox"
+            name="brand"
+            value={option.value}
+            checked={brandIsSelected(option.value, option.slugs)}
+          />
+          <span class="sidebar-option-label">{option.label}</span>
+          <span class="sidebar-option-count">{option.count}</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+</form>

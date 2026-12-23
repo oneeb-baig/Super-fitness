@@ -1,0 +1,34 @@
+---
+import type { PriceRange, ProductCondition, ProductSort } from '../types';
+
+interface Props {
+  search: string;
+  categories: string[];
+  brands: string[];
+  conditions: ProductCondition[];
+  priceRanges: PriceRange[];
+  sort: ProductSort;
+  includeSelections?: boolean;
+  includeSort?: boolean;
+  includeSearch?: boolean;
+}
+
+const {
+  search,
+  categories,
+  brands,
+  conditions,
+  priceRanges,
+  sort,
+  includeSelections = true,
+  includeSort = true,
+  includeSearch = true,
+} = Astro.props;
+---
+
+{includeSearch && search && <input type="hidden" name="q" value={search} />}
+{includeSelections && categories.map((slug) => <input type="hidden" name="category" value={slug} />)}
+{includeSelections && brands.map((slug) => <input type="hidden" name="brand" value={slug} />)}
+{includeSelections && conditions.map((condition) => <input type="hidden" name="condition" value={condition} />)}
+{includeSelections && priceRanges.map((range) => <input type="hidden" name="price" value={range} />)}
+{includeSort && <input type="hidden" name="sort" value={sort} />}

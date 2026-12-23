@@ -1,0 +1,56 @@
+---
+import type { Product } from '../types';
+import { formatCondition, formatCurrency } from '../utils/format';
+
+interface Props {
+  product: Product;
+  eager?: boolean;
+  variant?: 'compact' | 'homepage' | 'arrival';
+}
+
+const { product, eager = false, variant = 'compact' } = Astro.props;
+const price = product.price === null ? 'Call for Price' : formatCurrency(product.price, product.currency);
+const buttonStyle = product.condition === 'used' || product.condition === 'as-is' ? 'btn-red' : 'btn-yellow';
+const badgeLabel = product.condition === 'new' ? 'BRAND NEW' : formatCondition(product.condition).toUpperCase();
+const arrivalBadgeLabel = product.condition === 'demo' ? 'DEMO UNIT' : badgeLabel;
+const badgeStyle = product.condition === 'used' || product.condition === 'as-is' ? 'home-condition-red' : 'home-condition-yellow';
+---
+
+{variant !== 'arrival' && (
+  <article class:list={['product-card', variant === 'homepage' && 'home-product-card']} id={variant === 'compact' ? product.slug : undefined}>
+    <div class="product-image-wrap">
+      <img
+        class="product-image"
+        src={product.image}
+        alt={product.imageAlt}
+        width="320"
+        height="240"
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+      />
+      <span class:list={['product-condition', variant === 'homepage' ? badgeStyle : 'product-condition-dark']}>{badgeLabel}</span>
+    </div>
+    <div class="product-card-body">
+      <p class="product-brand">{product.brand.name}</p>
+      <h3 class="product-title font-display">{product.name}</h3>
+      <div class="product-price-row">
+        <span class="product-price">{price}</span>
+        <span class:list={['btn', 'product-view-btn', variant === 'homepage' && 'home-product-view-inline', buttonStyle]} aria-disabled="true" title="Product detail routes will be connected in the next review phase">View</span>
+      </div>
+      {variant === 'homepage' && (
+        <span class:list={['home-product-view', buttonStyle === 'btn-red' ? 'home-view-red' : 'home-view-yellow']} aria-disabled="true" title="Product detail routes will be connected in the next review phase">View</span>
+      )}
+    </div>
+  </article>
+)}
+
+{variant === 'arrival' && (
+  <article class="home-arrival-card">
+    <img src={product.image} alt={product.imageAlt} width="320" height="240" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    <div class="home-arrival-body">
+      <p class="home-arrival-brand">{arrivalBadgeLabel} · {product.brand.name}</p>
+      <h3 class="home-arrival-title font-display">{product.name}</h3>
+      <p class="home-arrival-price">{price}</p>
+    </div>
+  </article>
+)}

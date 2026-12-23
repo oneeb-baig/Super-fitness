@@ -1,0 +1,78 @@
+---
+import FilterForm from './FilterForm.astro';
+import HiddenFilters from './HiddenFilters.astro';
+import { allFloorStockCount } from '../data/filterOptions';
+import type { PriceRange, ProductCondition, ProductSort } from '../types';
+
+interface Props {
+  idPrefix: string;
+  search: string;
+  sort: ProductSort;
+  resetUrl?: string;
+  selectedCategories: string[];
+  selectedBrands: string[];
+  selectedConditions: ProductCondition[];
+  selectedPriceRanges: PriceRange[];
+}
+
+const {
+  idPrefix,
+  search,
+  sort,
+  resetUrl = '/inventory?sort=featured',
+  selectedCategories,
+  selectedBrands,
+  selectedConditions,
+  selectedPriceRanges,
+} = Astro.props;
+const filterFormId = `${idPrefix}-filters`;
+---
+
+<aside class="catalog-sidebar" aria-label="Inventory filters">
+  <a class="sidebar-logo" href="/" aria-label="Super Fitness home">
+    <img src="/images/logo-full.png" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" />
+  </a>
+  <a class="sidebar-quote" href="/#sell">+ REQUEST CUSTOM QUOTE</a>
+
+  <form class="sidebar-search" action="/inventory" method="get" role="search">
+    <HiddenFilters
+      search={search}
+      categories={selectedCategories}
+      brands={selectedBrands}
+      conditions={selectedConditions}
+      priceRanges={selectedPriceRanges}
+      sort={sort}
+      includeSearch={false}
+    />
+    <label class="sr-only" for={`${idPrefix}-search`}>Search inventory</label>
+    <input
+      id={`${idPrefix}-search`}
+      type="search"
+      name="q"
+      value={search}
+      placeholder="Brand, machine or muscle group"
+    />
+  </form>
+
+  <FilterForm
+    idPrefix={filterFormId}
+    search={search}
+    sort={sort}
+    selectedCategories={selectedCategories}
+    selectedBrands={selectedBrands}
+    selectedConditions={selectedConditions}
+    selectedPriceRanges={selectedPriceRanges}
+    variant="sidebar"
+    includeCategories={true}
+  />
+
+  <div class="sidebar-floor-stat"><span aria-hidden="true"></span>{allFloorStockCount} items on floor</div>
+  <div class="sidebar-warehouse">
+    <h2>Warehouse floor</h2>
+    <p>170,000 sq. ft. Showroom — {allFloorStockCount} active listings</p>
+  </div>
+  <div class="sidebar-actions">
+    <a class="sidebar-reset" href={resetUrl}>× Reset Filters</a>
+    <button class="sidebar-apply" type="submit" form={filterFormId}>Apply</button>
+  </div>
+</aside>

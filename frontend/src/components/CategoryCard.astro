@@ -1,0 +1,29 @@
+---
+import type { Category } from '../types';
+
+interface Props {
+  category: Category;
+  variant?: 'compact' | 'homepage';
+}
+
+const { category, variant = 'compact' } = Astro.props;
+---
+
+{variant === 'homepage' && (
+  <a class="home-category-card" href={`/inventory?category=${category.slug}`}>
+    <div class="home-category-image-wrap">
+      <img src={category.image} alt={`${category.name} equipment`} width="320" height="220" loading="eager" decoding="async" />
+    </div>
+    <div class="home-category-body">
+      <h3 class="font-display">{category.name}{category.subtitle ? ` / ${category.subtitle}` : ''}</h3>
+    </div>
+  </a>
+)}
+
+{variant === 'compact' && (
+  <a class="category-card" href={`/inventory?category=${category.slug}`}>
+    <img src={category.image} alt={`${category.name} equipment`} width="320" height="220" loading="lazy" decoding="async" />
+    <span class="category-count">{category.listingCount}</span>
+    <div class="category-card-body"><h3 class="font-display">{category.name}</h3></div>
+  </a>
+)}
