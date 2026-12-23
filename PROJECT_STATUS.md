@@ -4,7 +4,7 @@ Last updated: 2026-12-23
 
 ## Current phase
 
-Phase 1: Public frontend first. The initial design system, shared header/footer, homepage, and inventory page are implemented for review. No later frontend pages or backend integration have been started.
+Phase 1: Public frontend first. The homepage and inventory page now include immediate in-place filtering, the shared home navigation header, and frontend optimization. No later frontend pages or backend integration have been started.
 
 ## Completed
 
@@ -22,12 +22,17 @@ Phase 1: Public frontend first. The initial design system, shared header/footer,
 - `npm run check` passes with zero errors, zero warnings, and zero hints.
 - `npm run build` passes and produces the Astro Node standalone SSR output.
 - SSR smoke checks returned `200` for the homepage and inventory. Combined category/condition filtering verified OR within a group and AND between groups; numeric price-range filtering returned the expected results.
-- Validated 14 unique local links with no broken links found. All 11 product image endpoints returned `200 image/png`.
+- Browser verification confirmed all homepage and inventory images load as WebP; sampled HTTP responses returned `200 image/webp`.
 - Captured and inspected Firefox screenshots at mobile (`390px`), tablet (`768px`), and desktop (`1440px`) widths.
-- Reference-height checks passed for homepage and inventory captures at `390px` and `1440px`: `6345px`, `5765px`, `2825px`, and `2276px`, respectively.
+- Reviewed reference layouts at mobile, tablet, and desktop widths. Current heights reflect the approved 11-product preview, stock header, and touch-target adjustments.
 - Verified no horizontal page overflow and no broken images at `390px`, `768px`, `1024px`, and `1440px` after automated scrolling.
-- Verified OR/AND multi-filter behavior, price ranges, price/name sorting, clear/remove filters, mobile filter-sheet submission, horizontal slider scrolling, and homepage scroll reveals.
+- Verified OR/AND multi-filter behavior, price ranges, sorting, clear/remove filters, immediate in-place updates, mobile filter sheets, back/forward navigation, horizontal sliders, and scroll reveals.
 - Fixed narrow-desktop homepage navigation overflow by allowing the nav to scroll internally; the `1440px` reference layout is unchanged.
+- Added the full home navigation header to the stock page at mobile and desktop widths.
+- Removed normal Apply buttons and implemented immediate in-place filtering on both pages with multi-select support, shareable URLs, and no-JavaScript fallbacks.
+- Homepage now shows all 11 current mock products; final curation and pagination remain pending as agreed.
+- Converted 26 images to WebP (approximately 4.93 MB to 0.59 MB), preserved original assets, and added favicon, hero preload, and below-fold lazy loading.
+- Improved ARIA roles, color contrast, touch targets, and descriptive link text.
 
 ## Currently being developed
 
@@ -46,17 +51,18 @@ Phase 1: Public frontend first. The initial design system, shared header/footer,
 
 - Product `View` controls are visual previews because product detail routes have not been approved or implemented. Email signup and sell/delivery forms are explicitly marked as previews; no fake subscription or backend behavior is implemented.
 - Temporary category counts and showroom statistics are mock/preview content, not live CMS data.
-- Automated scrolling verified all 28 homepage and 15 inventory images load without broken-image errors at `390px`, `768px`, `1024px`, and `1440px`; full Phase 5 performance and accessibility testing remains.
+- Automated scrolling verified all 30 homepage and 15 inventory images load without broken-image errors at `390px`, `768px`, `1024px`, and `1440px`; full Phase 5 performance and accessibility testing remains.
 - Desktop stock-list review still has two visual differences: the Power Rack uses the supplied white-bench asset instead of the reference gym-racks image, and the sidebar does not yet include the reference “Talk to Bryce” card. No asset substitution or sidebar redesign was made without approval.
 - Backend `cargo test`, formatting, Clippy, and server smoke checks have not completed. The earlier test attempt was interrupted by compilation timeouts and an app-server restart; no test success is claimed.
 - `backend/.env`, `APP_KEY`, and storage directories are absent. No database schema or migrations have been implemented.
-- Git is available through GitHub Desktop's bundled executable but is not on PATH. Project files remain untracked; no commit or push has been performed.
+- Git is available through GitHub Desktop's bundled executable but is not on PATH. `main` tracks `origin/main` at `abb7a93` (`Frontend 0.1`); current frontend edits and new assets are uncommitted. No commit or push was performed in this task.
+- Lighthouse was not rerun because Chrome/Lighthouse is unavailable in this environment. The supplied Chrome-extension warning and production CSP/HSTS/COOP/XFO/Trusted Types findings still require an incognito production-like audit and approved Nginx configuration; no score improvement is claimed without a new audit.
 - Figma MCP OAuth previously failed with `403 Forbidden`; the supplied local assets are being used instead.
 
 ## Latest completed milestone
 
-Reference-aligned homepage and inventory frontend with responsive behavior and verified mock-data interactions.
+Immediate in-place catalog filtering, stock navigation header, WebP delivery, and frontend accessibility/SEO improvements.
 
 ## Next recommended task
 
-Review the final captures and approve the two remaining desktop stock-list differences. After approval, continue Phase 1 only, with design approval required for any page that lacks a supplied design.
+Review the final captures and approve the two remaining desktop stock-list differences. Run a fresh incognito Chrome Lighthouse audit against the production build before claiming scores above 90, and obtain approval for any Nginx security headers. Continue Phase 1 only after that review.

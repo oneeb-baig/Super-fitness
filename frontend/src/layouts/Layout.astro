@@ -20,7 +20,8 @@ const {
   bodyClass,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.url.origin).href;
-const socialImage = new URL('/images/hero-warehouse.png', Astro.url.origin).href;
+const socialImage = new URL('/images/hero-warehouse.webp', Astro.url.origin).href;
+const isHome = Astro.url.pathname === '/';
 ---
 
 <!doctype html>
@@ -28,6 +29,8 @@ const socialImage = new URL('/images/hero-warehouse.png', Astro.url.origin).href
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
+    {isHome && <link rel="preload" as="image" href="/images/hero-warehouse.webp" type="image/webp" fetchpriority="high" />}
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -63,46 +66,137 @@ const socialImage = new URL('/images/hero-warehouse.png', Astro.url.origin).href
         });
       }
 
-      document.querySelectorAll<HTMLElement>('[data-horizontal-slider]').forEach((slider) => {
-        let dragging = false;
-        let moved = false;
-        let startX = 0;
-        let startScroll = 0;
+      const initializeHorizontalSliders = () => {
+        document.querySelectorAll<HTMLElement>('[data-horizontal-slider]').forEach((slider) => {
+          if (slider.dataset.sliderReady === 'true') return;
+          slider.dataset.sliderReady = 'true';
+          let dragging = false;
+          let moved = false;
+          let startX = 0;
+          let startScroll = 0;
 
-        slider.addEventListener('pointerdown', (event) => {
-          if (event.pointerType !== 'mouse' || event.button !== 0) return;
-          dragging = true;
-          moved = false;
-          startX = event.clientX;
-          startScroll = slider.scrollLeft;
-          slider.classList.add('is-dragging');
-          slider.setPointerCapture(event.pointerId);
-        });
+          slider.addEventListener('pointerdown', (event) => {
+            if (event.pointerType !== 'mouse' || event.button !== 0) return;
+            dragging = true;
+            moved = false;
+            startX = event.clientX;
+            startScroll = slider.scrollLeft;
+            slider.classList.add('is-dragging');
+            slider.setPointerCapture(event.pointerId);
+          });
 
-        slider.addEventListener('pointermove', (event) => {
-          if (!dragging) return;
-          const distance = event.clientX - startX;
-          if (Math.abs(distance) > 6) moved = true;
-          slider.scrollLeft = startScroll - distance;
-        });
+          slider.addEventListener('pointermove', (event) => {
+            if (!dragging) return;
+            const distance = event.clientX - startX;
+            if (Math.abs(distance) > 6) moved = true;
+            slider.scrollLeft = startScroll - distance;
+          });
 
-        const stopDragging = () => {
-          dragging = false;
-          slider.classList.remove('is-dragging');
-        };
-        slider.addEventListener('pointerup', stopDragging);
-        slider.addEventListener('pointercancel', stopDragging);
-        slider.addEventListener('click', (event) => {
-          if (!moved) return;
-          event.preventDefault();
-          event.stopPropagation();
-          moved = false;
-        }, true);
-        slider.addEventListener('keydown', (event) => {
-          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-          event.preventDefault();
-          slider.scrollBy({ left: event.key === 'ArrowLeft' ? -180 : 180, behavior: reduceMotion ? 'auto' : 'smooth' });
+          const stopDragging = () => {
+            dragging = false;
+            slider.classList.remove('is-dragging');
+          };
+          slider.addEventListener('pointerup', stopDragging);
+          slider.addEventListener('pointercancel', stopDragging);
+          slider.addEventListener('click', (event) => {
+            if (!moved) return;
+            event.preventDefault();
+            event.stopPropagation();
+            moved = false;
+          }, true);
+          slider.addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            slider.scrollBy({ left: event.key === 'ArrowLeft' ? -180 : 180, behavior: reduceMotion ? 'auto' : 'smooth' });
+          });
         });
+      };
+      initializeHorizontalSliders();
+
+      const catalogRegionNames = ['sidebar', 'tools', 'selection', 'products', 'filterSheet'] as const;
+      let catalogRequest = 0;
+
+      const updateCatalog = async (url: string, push = true) => {
+        const request = ++catalogRequest;
+        try {
+          const response = await fetch(url, { headers: { 'X-Requested-With': 'catalog-update' } });
+          if (!response.ok) throw new Error(`Catalog request failed: ${response.status}`);
+          const html = await response.text();
+          const nextDocument = new DOMParser().parseFromString(html, 'text/html');
+          if (request !== catalogRequest) return;
+
+          catalogRegionNames.forEach((name) => {
+            const currentRegion = document.querySelector(`[data-catalog-region="${name}"]`);
+            const nextRegion = nextDocument.querySelector(`[data-catalog-region="${name}"]`);
+            if (currentRegion && nextRegion) currentRegion.innerHTML = nextRegion.innerHTML;
+          });
+
+          const target = new URL(url, window.location.origin);
+          const nextUrl = `${target.pathname}${target.search}${target.hash}`;
+          const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+          if (push && currentUrl !== nextUrl) window.history.pushState({}, '', nextUrl);
+          document.title = nextDocument.title;
+          initializeHorizontalSliders();
+        } catch {
+          window.location.assign(url);
+        }
+      };
+
+      const submitCatalogForm = (form: HTMLFormElement) => {
+        const data = new FormData(form);
+        const params = new URLSearchParams();
+        data.forEach((value, key) => {
+          if (typeof value === 'string' && value.length > 0) params.append(key, value);
+        });
+        const target = new URL(form.action, window.location.origin);
+        target.search = params.toString();
+        void updateCatalog(`${target.pathname}${target.search}`);
+      };
+
+      document.addEventListener('change', (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const form = target.closest<HTMLFormElement>('form[data-auto-filter]');
+        if (form) submitCatalogForm(form);
+      });
+
+      document.addEventListener('submit', (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLFormElement) || !target.matches('form[data-auto-filter]')) return;
+        event.preventDefault();
+        submitCatalogForm(target);
+      });
+
+      document.addEventListener('click', (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+
+        const filterOpen = target.closest<HTMLButtonElement>('[data-filter-open]');
+        if (filterOpen) {
+          const sheet = document.querySelector<HTMLDialogElement>('[data-filter-sheet]');
+          if (sheet && !sheet.open) sheet.showModal();
+          return;
+        }
+
+        const filterClose = target.closest<HTMLButtonElement>('[data-filter-close]');
+        if (filterClose) {
+          filterClose.closest<HTMLDialogElement>('[data-filter-sheet]')?.close();
+          return;
+        }
+
+        if (target.matches('[data-filter-sheet]')) {
+          (target as HTMLDialogElement).close();
+          return;
+        }
+
+        const link = target.closest<HTMLAnchorElement>('a[data-catalog-link]');
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === '_blank') return;
+        event.preventDefault();
+        void updateCatalog(link.href);
+      });
+
+      window.addEventListener('popstate', () => {
+        void updateCatalog(window.location.href, false);
       });
     </script>
   </body>

@@ -31,6 +31,14 @@ CMS publishing will update SQLite and the public API without rebuilding or redep
 
 The Astro SSR foundation and Phase 1 initial public pages exist: design system, shared header/footer, homepage, and inventory listing. The frontend uses a separate mock catalog service and reusable TypeScript domain contracts; this is temporary data, not a fake backend or live CMS data.
 
+### Current catalog filtering behavior
+
+- Homepage and inventory filter state is parsed by `frontend/src/utils/catalogQuery.ts` using the same category, brand, condition, price, search, and sort rules.
+- With JavaScript enabled, filter changes fetch the same Astro route and replace only the catalog regions. The History API keeps URLs shareable and supports back/forward navigation without leaving the current page.
+- The normal interface has no Apply button. No-JavaScript fallback forms submit to the same route and remain available through `noscript` controls.
+- The stock page uses the same home navigation header as the homepage. The homepage currently displays all 11 temporary mock products; curation and pagination are intentionally deferred.
+- WebP assets are served from `frontend/public/images`; original PNG assets are retained. The homepage preloads its hero WebP and below-fold images use lazy loading.
+
 Backend bootstrap exists and `cargo check` passes. Backend application logic, database migrations, CMS routes, caching, and deployment configuration are not implemented yet. Phase 3 will replace the mock service with server-side Laravel Rust API requests without requiring component rewrites.
 
 ## Deployment

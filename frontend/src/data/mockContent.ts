@@ -39,8 +39,8 @@ export const homeCategoryChips = [
 ] as const;
 
 export const homePreviewFilters = [
-  { label: 'NEW' },
-  { label: '$5,000–$10,000' },
+  { label: 'NEW', key: 'condition', value: 'new' },
+  { label: '$5,000–$10,000', key: 'price', value: '5000_10000' },
 ] as const;
 
 export const homeArrivalSlugs = [
@@ -52,19 +52,19 @@ export const homeArrivalSlugs = [
 
 export const equipmentPhotos = [
   {
-    image: '/images/photos/fit-club-vegas.png',
+    image: '/images/photos/fit-club-vegas.webp',
     alt: 'Inside Fit Club Vegas-Henderson retro powerhouse',
     eyebrow: 'Gym tour',
     title: 'Inside Fit Club Vegas-Henderson: Ryan Diaz’s 10,000 sq. ft. retro powerhouse',
   },
   {
-    image: '/images/photos/alphaland.png',
+    image: '/images/photos/alphaland.webp',
     alt: 'Christian Guzman upgrades Alphaland gym equipment',
     eyebrow: 'Gym tour',
     title: 'Behind the scenes: Christian Guzman upgrades Alphaland',
   },
   {
-    image: '/images/photos/muscle-beach.png',
+    image: '/images/photos/muscle-beach.webp',
     alt: 'Touring Muscle Beach Miami gym equipment event',
     eyebrow: 'Gym tour',
     title: 'Touring Muscle Beach Miami',

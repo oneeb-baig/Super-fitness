@@ -127,7 +127,7 @@
 
 .home-header-search input::placeholder,
 .home-inventory-search input::placeholder {
-  color: #888888;
+  color: #5f5f5f;
   opacity: 1;
 }
 
@@ -175,7 +175,7 @@
 
 .home-hero-main {
   background-color: #171718;
-  background-image: url('/images/hero-warehouse.png');
+  background-image: url('/images/hero-warehouse.webp');
   background-position: center;
   background-size: cover;
   color: #ffffff;
@@ -357,7 +357,7 @@
 
 .home-quick-subtitle {
   margin: 0;
-  color: #777777;
+  color: #6b6b6b;
   font-size: 10px;
   line-height: 1.25;
 }
@@ -851,7 +851,7 @@
   bottom: -30px;
   width: 260px;
   height: 260px;
-  background: url('/images/logo-full.png') center / contain no-repeat;
+  background: url('/images/logo-full.webp') center / contain no-repeat;
   content: '';
   opacity: 0.08;
   pointer-events: none;
@@ -1614,7 +1614,7 @@
 
   .home-hero-main {
     min-height: 760px;
-    background-image: url('/images/hero-warehouse.png');
+    background-image: url('/images/hero-warehouse.webp');
     background-size: 100% 100%;
   }
 
@@ -1900,7 +1900,7 @@
     width: 18px;
     height: 18px;
     place-items: center;
-    border: 2px solid #777777;
+    border: 2px solid #6b6b6b;
     border-radius: 4px;
   }
 
@@ -2414,5 +2414,72 @@
 
   .home-photos {
     padding-bottom: 75px;
+  }
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .home-nav-inner,
+  .home-nav a,
+  .home-nav span {
+    min-height: 44px;
+  }
+
+  .home-nav a,
+  .home-nav span {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .home-subscribe,
+  .home-social-icon,
+  .home-cart {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .home-social-icon,
+  .home-cart {
+    width: 44px;
+    height: 44px;
+  }
+
+  .home-btn,
+  .home-chip,
+  .chip,
+  .home-filter-chip,
+  .selected-filter,
+  .home-photo-upload,
+  .home-form-preview input,
+  .home-form-preview button,
+  .home-newsletter input,
+  .home-newsletter button,
+  .inventory-newsletter input,
+  .inventory-newsletter button,
+  .product-view-btn,
+  .home-product-view,
+  .home-product-view-inline,
+  .sort-select,
+  .sidebar-reset,
+  .sidebar-apply {
+    min-height: 44px;
+  }
+
+  .home-clear-filters,
+  .home-footer a,
+  .inventory-compact-content a,
+  .site-footer a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .filter-sheet-heading button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .sidebar-check-option,
+  .sidebar-category-option {
+    min-height: 44px;
   }
 }

@@ -10,9 +10,9 @@ const { category, variant = 'compact' } = Astro.props;
 ---
 
 {variant === 'homepage' && (
-  <a class="home-category-card" href={`/inventory?category=${category.slug}`}>
+  <a class="home-category-card" href={`/?category=${category.slug}`}>
     <div class="home-category-image-wrap">
-      <img src={category.image} alt={`${category.name} equipment`} width="320" height="220" loading="eager" decoding="async" />
+      <img src={category.image} alt={`${category.name} equipment`} width="320" height="220" loading="lazy" decoding="async" />
     </div>
     <div class="home-category-body">
       <h3 class="font-display">{category.name}{category.subtitle ? ` / ${category.subtitle}` : ''}</h3>

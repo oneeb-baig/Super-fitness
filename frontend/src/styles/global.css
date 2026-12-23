@@ -2,7 +2,7 @@
 
 @theme {
   --color-sf-yellow: #f2eb00;
-  --color-sf-red: #ed1c24;
+  --color-sf-red: #d60000;
   --color-sf-ink: #111111;
   --color-sf-charcoal: #1b1b1b;
   --color-sf-soft: #f4f4f4;
@@ -312,7 +312,7 @@ a {
   display: flex;
   min-height: 25rem;
   align-items: center;
-  background-image: linear-gradient(90deg, rgba(0, 0, 0, 0.84), rgba(0, 0, 0, 0.25)), url('/images/hero-gym.png');
+  background-image: linear-gradient(90deg, rgba(0, 0, 0, 0.84), rgba(0, 0, 0, 0.25)), url('/images/hero-gym.webp');
   background-position: center;
   background-size: cover;
   color: #ffffff;
@@ -514,7 +514,7 @@ a {
   grid-column: 1 / -1;
   min-height: 28rem;
   overflow: hidden;
-  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.12)), url('/images/products/signature-circuit.png');
+  background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.12)), url('/images/products/signature-circuit.webp');
   background-position: center;
   background-size: cover;
   padding: 1.25rem;
@@ -655,7 +655,7 @@ a {
   border-radius: 0.35rem;
   background: #ffffff;
   padding: 0.75rem;
-  color: #777777;
+  color: #6b6b6b;
 }
 
 .footer-bottom {
@@ -995,7 +995,7 @@ a {
 
 .home-header-search input::placeholder,
 .home-inventory-search input::placeholder {
-  color: #888888;
+  color: #5f5f5f;
   opacity: 1;
 }
 
@@ -1029,7 +1029,7 @@ a {
 }
 
 .home-hero {
-  background-image: linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.78)), url('/images/hero-warehouse.png');
+  background-image: linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.78)), url('/images/hero-warehouse.webp');
   background-position: center;
   background-size: cover;
   color: #ffffff;
@@ -1144,7 +1144,7 @@ a {
 
 .home-quick-subtitle {
   margin: 0;
-  color: #777777;
+  color: #6b6b6b;
   font-size: 9px;
   line-height: 1.2;
 }
@@ -1366,7 +1366,7 @@ a {
 
 .home-category-subtitle {
   margin: 3px 0 0;
-  color: #777777;
+  color: #6b6b6b;
   font-size: 9px;
   text-transform: uppercase;
 }
@@ -1692,8 +1692,8 @@ a {
 
 .home-newsletter input {
   background: #ffffff;
-  color: #777777;
-  -webkit-text-fill-color: #777777;
+  color: #6b6b6b;
+  -webkit-text-fill-color: #6b6b6b;
 }
 
 .home-newsletter .home-btn {

@@ -13,6 +13,7 @@ interface Props {
   selectedBrands: string[];
   selectedConditions: ProductCondition[];
   selectedPriceRanges: PriceRange[];
+  action?: string;
 }
 
 const {
@@ -24,17 +25,18 @@ const {
   selectedBrands,
   selectedConditions,
   selectedPriceRanges,
+  action = '/inventory',
 } = Astro.props;
 const filterFormId = `${idPrefix}-filters`;
 ---
 
-<aside class="catalog-sidebar" aria-label="Inventory filters">
+<aside class="catalog-sidebar" aria-label="Inventory filters" data-catalog-region="sidebar">
   <a class="sidebar-logo" href="/" aria-label="Super Fitness home">
-    <img src="/images/logo-full.png" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" />
+    <img src="/images/logo-full.webp" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" />
   </a>
   <a class="sidebar-quote" href="/#sell">+ REQUEST CUSTOM QUOTE</a>
 
-  <form class="sidebar-search" action="/inventory" method="get" role="search">
+  <form class="sidebar-search" action={action} method="get" role="search">
     <HiddenFilters
       search={search}
       categories={selectedCategories}
@@ -64,6 +66,7 @@ const filterFormId = `${idPrefix}-filters`;
     selectedPriceRanges={selectedPriceRanges}
     variant="sidebar"
     includeCategories={true}
+    action={action}
   />
 
   <div class="sidebar-floor-stat"><span aria-hidden="true"></span>{allFloorStockCount} items on floor</div>
@@ -72,7 +75,7 @@ const filterFormId = `${idPrefix}-filters`;
     <p>170,000 sq. ft. Showroom — {allFloorStockCount} active listings</p>
   </div>
   <div class="sidebar-actions">
-    <a class="sidebar-reset" href={resetUrl}>× Reset Filters</a>
-    <button class="sidebar-apply" type="submit" form={filterFormId}>Apply</button>
+    <a class="sidebar-reset" href={resetUrl} data-catalog-link>× Reset Filters</a>
+    <noscript><button class="sidebar-apply" type="submit" form={filterFormId}>Update results</button></noscript>
   </div>
 </aside>

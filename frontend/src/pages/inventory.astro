@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import FilterForm from '../components/FilterForm.astro';
+import FilterSheet from '../components/FilterSheet.astro';
 import HiddenFilters from '../components/HiddenFilters.astro';
 import InventorySidebar from '../components/InventorySidebar.astro';
 import ProductCard from '../components/ProductCard.astro';
@@ -13,6 +13,7 @@ import {
   sidebarCategoryOptions,
   sortOptions,
 } from '../data/filterOptions';
+import { catalogUrl, parseCatalogQuery, removeCatalogFilter } from '../utils/catalogQuery';
 
 const params = Astro.url.searchParams;
 const [categories, brands] = await Promise.all([
@@ -20,31 +21,20 @@ const [categories, brands] = await Promise.all([
   catalogService.listBrands(),
 ]);
 
-const rawCategories = params.getAll('category').filter((value) => value.length > 0);
-const rawBrands = params.getAll('brand').filter((value) => value.length > 0);
-const expandCategory = (value: string): string[] => {
-  const group = sidebarCategoryOptions.find((option) => option.value === value);
-  if (group) return group.slugs;
-  return categories.some((category) => category.slug === value) ? [value] : [];
-};
-const expandBrand = (value: string): string[] => {
-  const group = sidebarBrandOptions.find((option) => option.value === value);
-  if (group) return group.slugs;
-  return brands.some((brand) => brand.slug === value) ? [value] : [];
-};
-const selectedCategories = [...new Set(rawCategories.flatMap(expandCategory))];
-const selectedBrands = [...new Set(rawBrands.flatMap(expandBrand))];
-const selectedConditions = conditionOptions
-  .map((option) => option.value)
-  .filter((condition) => params.getAll('condition').includes(condition));
-const selectedPriceRanges = priceOptions
-  .map((option) => option.value)
-  .filter((range) => params.getAll('price').includes(range));
-const sort = sortOptions.find((option) => option.value === params.get('sort'))?.value ?? 'featured';
+const queryState = parseCatalogQuery(params, categories, brands);
+const {
+  rawCategories,
+  rawBrands,
+  selectedCategories,
+  selectedBrands,
+  selectedConditions,
+  selectedPriceRanges,
+} = queryState;
+const sort = sortOptions.some((option) => option.value === params.get('sort')) ? queryState.sort : 'price_desc';
 const isPreview = params.toString().length === 0;
-const displaySort = isPreview ? 'price_desc' : sort;
-const catalogSort = isPreview ? 'featured' : sort;
-const resetUrl = '/inventory?sort=featured';
+const displaySort = sort;
+const catalogSort = sort;
+const resetUrl = '/inventory?sort=price_desc';
 
 const products = await catalogService.listProducts({
   search: params.get('q')?.trim() ?? '',
@@ -56,21 +46,10 @@ const products = await catalogService.listProducts({
 });
 const search = params.get('q')?.trim() ?? '';
 
-const urlWithFilter = (key: string, value: string | null): string => {
-  const next = new URLSearchParams(params);
-  next.delete(key);
-  if (value) next.append(key, value);
-  const query = next.toString();
-  return query ? `/inventory?${query}` : '/inventory';
-};
-const removeFilter = (key: string, value: string): string => {
-  const next = new URLSearchParams(params);
-  const remaining = next.getAll(key).filter((item) => item !== value);
-  next.delete(key);
-  remaining.forEach((item) => next.append(key, item));
-  const query = next.toString();
-  return query ? `/inventory?${query}` : '/inventory';
-};
+const urlWithFilter = (key: string, value: string | null): string =>
+  catalogUrl(params, key, value, '/inventory');
+const removeFilter = (key: string, value: string): string =>
+  removeCatalogFilter(params, key, value, '/inventory');
 
 const categoryLabel = (value: string): string =>
   sidebarCategoryOptions.find((option) => option.value === value)?.label
@@ -109,7 +88,7 @@ const hiddenFilterProps = {
 <Layout
   title="Inventory | Super Fitness"
   description="Browse Super Fitness new, demo, used, and clearance commercial gym equipment."
-  headerVariant="inventory"
+  headerVariant="homepage"
   footerVariant="inventory"
   bodyClass="inventory-page"
 >
@@ -131,20 +110,20 @@ const hiddenFilterProps = {
         <h1 class="inventory-title font-display"><span class="inventory-title-line">Everything on the</span> <span class="inventory-title-line">Floor.</span></h1>
       </header>
 
-      <div class="inventory-mobile-tools">
+      <div class="inventory-mobile-tools" data-catalog-region="tools">
         <form class="inventory-search-form" action="/inventory" method="get" role="search">
           <label class="sr-only" for="inventory-search">Search inventory</label>
           <input id="inventory-search" class="inventory-search" type="search" name="q" value={search} placeholder="Search brand, machine or muscle group" />
           <HiddenFilters {...hiddenFilterProps} includeSearch={false} />
-          <button class="sr-only" type="submit">Search</button>
+          <noscript><button type="submit">Search</button></noscript>
         </form>
 
         <nav class="chip-row inventory-chip-row" aria-label="Filter by category" data-horizontal-slider tabindex="0">
-          <a class:list={['chip', rawCategories.length === 0 ? 'chip-active' : '']} href={urlWithFilter('category', null)}>
+          <a class:list={['chip', rawCategories.length === 0 ? 'chip-active' : '']} href={urlWithFilter('category', null)} data-catalog-link>
             All Floor Stock <span class="chip-count">{mockCatalogTotal}</span>
           </a>
           {categories.map((category) => (
-            <a class:list={['chip', rawCategories.includes(category.slug) ? 'chip-active' : '']} href={urlWithFilter('category', category.slug)}>
+            <a class:list={['chip', rawCategories.includes(category.slug) ? 'chip-active' : '']} href={urlWithFilter('category', category.slug)} data-catalog-link>
               {category.name} <span class="chip-count">{category.listingCount}</span>
             </a>
           ))}
@@ -152,7 +131,7 @@ const hiddenFilterProps = {
 
         <div class="inventory-toolbar">
           <button class="btn btn-dark inventory-filter-open" type="button" data-filter-open>Filters</button>
-          <form class="inventory-sort-form inventory-sort-mobile" action="/inventory" method="get">
+          <form class="inventory-sort-form inventory-sort-mobile" action="/inventory" method="get" data-auto-filter>
             <HiddenFilters {...hiddenFilterProps} includeSort={false} />
             <label class="sr-only" for="inventory-sort-mobile">Sort products</label>
             <select id="inventory-sort-mobile" class="sort-select" name="sort">
@@ -163,38 +142,37 @@ const hiddenFilterProps = {
         </div>
       </div>
 
-      <div class="inventory-selection-bar">
+      <div class="inventory-selection-bar" data-catalog-region="selection">
         {isPreview ? (
-          <div class="selected-filters" aria-label="Selected filter preview">
-            <span class="selected-filter" aria-disabled="true" title="Temporary visual preview">NEW <span aria-hidden="true">×</span></span>
-            <span class="selected-filter" aria-disabled="true" title="Temporary visual preview">$5,000–$10,000 <span aria-hidden="true">×</span></span>
-            <a class="selected-filter" href={resetUrl}>Clear all</a>
-            <span class="sr-only">Temporary visual preview. Choose a filter or sort to apply real results.</span>
+          <div class="selected-filters" role="group" aria-label="Quick filters">
+            <a class="selected-filter" href={urlWithFilter('condition', 'new')} data-catalog-link>NEW <span aria-hidden="true">+</span></a>
+            <a class="selected-filter" href={urlWithFilter('price', '5000_10000')} data-catalog-link>$5,000–$10,000 <span aria-hidden="true">+</span></a>
+            <a class="selected-filter" href={resetUrl} data-catalog-link>Clear all</a>
           </div>
         ) : selectedFilters.length > 0 ? (
-          <div class="selected-filters" aria-label="Selected filters">
+          <div class="selected-filters" role="group" aria-label="Selected filters">
             {selectedFilters.map((filter) => (
-              <a class="selected-filter" href={removeFilter(filter.key, filter.value)} aria-label={`Remove ${filter.label} filter`}>
+              <a class="selected-filter" href={removeFilter(filter.key, filter.value)} aria-label={`Remove ${filter.label} filter`} data-catalog-link>
                 {filter.label} <span aria-hidden="true">×</span>
               </a>
             ))}
-            <a class="selected-filter" href={resetUrl}>Clear all</a>
+            <a class="selected-filter" href={resetUrl} data-catalog-link>Clear all</a>
           </div>
-        ) : <div class="selected-filters inventory-empty-filters" aria-label="No filters selected"></div>}
+        ) : <div class="selected-filters inventory-empty-filters" role="group" aria-label="No filters selected"></div>}
         <div class="inventory-results-meta">
-          <p class="listings-count">{products.length} listings shown</p>
-          <form class="inventory-sort-form inventory-sort-desktop" action="/inventory" method="get">
+          <p class="listings-count" aria-live="polite">{products.length} listings shown</p>
+          <form class="inventory-sort-form inventory-sort-desktop" action="/inventory" method="get" data-auto-filter>
             <HiddenFilters {...hiddenFilterProps} includeSort={false} />
             <label class="sr-only" for="inventory-sort-desktop">Sort products</label>
             <select id="inventory-sort-desktop" class="sort-select" name="sort">
               {sortOptions.map((option) => <option value={option.value} selected={displaySort === option.value}>{option.label}</option>)}
             </select>
-            <button class="sr-only" type="submit">Sort</button>
+            <noscript><button type="submit">Sort</button></noscript>
           </form>
         </div>
       </div>
 
-      <section class="inventory-results" aria-labelledby="listings-heading">
+      <section class="inventory-results" aria-labelledby="listings-heading" data-catalog-region="products">
         <h2 id="listings-heading" class="sr-only">Product listings</h2>
         {products.length > 0 ? (
           <div class="product-grid inventory-product-grid">
@@ -204,46 +182,23 @@ const hiddenFilterProps = {
           <div class="empty-state">
             <h3 class="font-display">No equipment matches these filters.</h3>
             <p>Try removing a filter or searching for another brand or machine.</p>
-            <a class="btn btn-yellow" href={resetUrl}>Reset filters</a>
+            <a class="btn btn-yellow" href={resetUrl} data-catalog-link>Reset filters</a>
           </div>
         )}
       </section>
     </section>
   </div>
 
-  <dialog class="filter-sheet" data-filter-sheet aria-labelledby="filter-sheet-title">
-    <div class="filter-sheet-panel">
-      <div class="filter-sheet-handle" aria-hidden="true"></div>
-      <div class="filter-sheet-heading">
-        <h2 id="filter-sheet-title">Filter by</h2>
-        <button type="button" data-filter-close aria-label="Close filters">×</button>
-      </div>
-      <FilterForm
-        idPrefix="stock-sheet-filters"
-        search={search}
-        sort={displaySort}
-        selectedCategories={rawCategories}
-        selectedBrands={rawBrands}
-        selectedConditions={selectedConditions}
-        selectedPriceRanges={selectedPriceRanges}
-        variant="sheet"
-        includeCategories={false}
-      />
-      <div class="filter-sheet-actions">
-        <a href={resetUrl}>× Reset Filters</a>
-        <button type="submit" form="stock-sheet-filters">Apply</button>
-      </div>
-    </div>
-  </dialog>
+  <FilterSheet
+    idPrefix="stock-sheet"
+    search={search}
+    sort={displaySort}
+    selectedCategories={rawCategories}
+    selectedBrands={rawBrands}
+    selectedConditions={selectedConditions}
+    selectedPriceRanges={selectedPriceRanges}
+    resetUrl={resetUrl}
+    action="/inventory"
+    includeCategories={false}
+  />
 </Layout>
-
-<script>
-  const filterSheet = document.querySelector<HTMLDialogElement>('[data-filter-sheet]');
-  const filterOpen = document.querySelector<HTMLButtonElement>('[data-filter-open]');
-  const filterClose = document.querySelector<HTMLButtonElement>('[data-filter-close]');
-  filterOpen?.addEventListener('click', () => filterSheet?.showModal());
-  filterClose?.addEventListener('click', () => filterSheet?.close());
-  filterSheet?.addEventListener('click', (event) => {
-    if (event.target === filterSheet) filterSheet.close();
-  });
-</script>

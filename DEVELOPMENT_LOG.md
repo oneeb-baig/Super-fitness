@@ -54,3 +54,13 @@
 - Tests: `npm run check` passed (19 files, 0 errors, 0 warnings, 0 hints); `npm run build` passed; `npm audit` reported 0 vulnerabilities; `npm ls --depth=0` completed.
 - Browser verification: no horizontal overflow or broken images at `390px`, `768px`, `1024px`, and `1440px`; reference heights passed at `390px` and `1440px`; all filter, sort, reset/remove, mobile-filter, and slider assertions passed.
 - Unresolved: the desktop stock-list Power Rack image asset and missing sidebar “Talk to Bryce” card remain pending user approval. No commit or push was performed.
+
+## 2026-12-23 — Immediate catalog filtering and frontend optimization
+
+- Added `frontend/src/utils/catalogQuery.ts` and `frontend/src/components/FilterSheet.astro`; updated the header, sidebar, filter form, layout, homepage, inventory page, category card, footer, mock data, and global/reference styles.
+- Homepage and stock page now update catalog regions immediately on filter changes with multi-select support, shareable URLs, back/forward handling, and no normal Apply buttons. No-JavaScript fallback forms remain available.
+- Added the full home navigation header to the stock page. The homepage displays all 11 current mock products; final curation and pagination remain pending as agreed.
+- Generated 26 WebP images and a favicon with the already-installed Sharp dependency, reducing image weight from approximately 4.93 MB to 0.59 MB while preserving original assets. Added hero preload, below-fold lazy loading, ARIA roles, accessible contrast tokens, touch targets, and descriptive link text.
+- Tests: `npm run check` passed (21 files, 0 errors, 0 warnings, 0 hints); `npm run build` passed; `npm audit` reported 0 vulnerabilities; `npm ls --depth=0` completed; `git diff --check` passed.
+- Browser verification: immediate filter/header assertions passed, including stock quick filters and mobile multi-select. Responsive audits at `390px`, `768px`, `1024px`, and `1440px` found no overflow, broken images, non-WebP images, empty links, generic ARIA labels, or captured page errors; mobile small-target warnings were zero. Back/forward restoration and sampled HTTP `200` responses with correct content types passed.
+- Unresolved: a fresh Chrome Lighthouse score has not been measured, production security headers still require approval, and the desktop stock Power Rack asset and missing sidebar “Talk to Bryce” card remain pending. No commit or push was performed in this task.

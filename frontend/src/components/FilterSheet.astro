@@ -1,0 +1,58 @@
+---
+import FilterForm from './FilterForm.astro';
+import type { PriceRange, ProductCondition, ProductSort } from '../types';
+
+interface Props {
+  idPrefix: string;
+  search: string;
+  sort: ProductSort;
+  selectedCategories: string[];
+  selectedBrands: string[];
+  selectedConditions: ProductCondition[];
+  selectedPriceRanges: PriceRange[];
+  resetUrl?: string;
+  action?: string;
+  includeCategories?: boolean;
+}
+
+const {
+  idPrefix,
+  search,
+  sort,
+  selectedCategories,
+  selectedBrands,
+  selectedConditions,
+  selectedPriceRanges,
+  resetUrl = '/inventory?sort=featured',
+  action = '/inventory',
+  includeCategories = false,
+} = Astro.props;
+const formId = `${idPrefix}-filters`;
+const titleId = `${idPrefix}-title`;
+---
+
+<dialog class="filter-sheet" data-filter-sheet data-catalog-region="filterSheet" aria-labelledby={titleId}>
+  <div class="filter-sheet-panel">
+    <div class="filter-sheet-handle" aria-hidden="true"></div>
+    <div class="filter-sheet-heading">
+      <h2 id={titleId}>Filter by</h2>
+      <button type="button" data-filter-close aria-label="Close filters">×</button>
+    </div>
+    <FilterForm
+      idPrefix={formId}
+      search={search}
+      sort={sort}
+      selectedCategories={selectedCategories}
+      selectedBrands={selectedBrands}
+      selectedConditions={selectedConditions}
+      selectedPriceRanges={selectedPriceRanges}
+      variant="sheet"
+      includeCategories={includeCategories}
+      action={action}
+    />
+    <div class="filter-sheet-actions">
+      <a href={resetUrl} data-catalog-link>× Reset Filters</a>
+      <noscript><button type="submit" form={formId}>Update results</button></noscript>
+    </div>
+  </div>
+</dialog>

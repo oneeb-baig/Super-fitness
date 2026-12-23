@@ -19,6 +19,7 @@ interface Props {
   selectedPriceRanges: PriceRange[];
   variant?: 'sidebar' | 'sheet';
   includeCategories?: boolean;
+  action?: string;
 }
 
 const {
@@ -31,6 +32,7 @@ const {
   selectedPriceRanges,
   variant = 'sidebar',
   includeCategories = true,
+  action = '/inventory',
 } = Astro.props;
 
 const categoryIsSelected = (value: string, slugs: string[]): boolean =>
@@ -42,8 +44,9 @@ const brandIsSelected = (value: string, slugs: string[]): boolean =>
 <form
   id={idPrefix}
   class:list={['catalog-filter-form', `catalog-filter-form-${variant}`]}
-  action="/inventory"
+  action={action}
   method="get"
+  data-auto-filter
 >
   <HiddenFilters
     search={search}
