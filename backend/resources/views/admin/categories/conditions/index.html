@@ -1,0 +1,33 @@
+{% extends "layouts.admin" %}
+{% block title %}Conditions{% endblock %}
+{% block heading %}Conditions{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div>
+        <p class="eyebrow">Catalog taxonomy</p>
+        <h2 class="text-2xl font-black tracking-tight">Product conditions</h2>
+        <p class="mt-1 text-sm text-slate-600">{{ conditions|length }} conditions, ordered for storefront filters.</p>
+    </div>
+    <div class="flex flex-wrap gap-2"><a href="/admin/categories" class="admin-button-secondary">Back to categories</a><a href="/admin/conditions/create" class="admin-button-primary">Add condition</a></div>
+</div>
+{% if errors %}<div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">Please correct the highlighted fields.</div>{% endif %}
+<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div class="overflow-x-auto">
+        <table class="admin-table">
+            <thead><tr><th>Condition</th><th>Slug</th><th>Sort order</th><th class="text-right">Actions</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+            {% for condition in conditions %}
+                <tr>
+                    <td><p class="font-semibold">{{ condition.name }}</p><p class="text-xs text-slate-500">ID {{ condition.id }}</p></td>
+                    <td><code class="text-sm">{{ condition.slug }}</code></td>
+                    <td>{{ condition.sort_order }}</td>
+                    <td><div class="flex justify-end gap-2"><a href="/admin/conditions/{{ condition.id }}/edit" class="admin-button-secondary">Edit</a><form method="POST" action="/admin/conditions/{{ condition.id }}/delete" data-confirm="Delete this condition? This cannot be undone.">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Delete</button></form></div></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="px-5 py-10 text-center text-sm text-slate-500">No conditions yet. Add the first condition to begin.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

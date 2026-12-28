@@ -1,0 +1,37 @@
+{% extends "layouts.admin" %}
+{% block title %}Categories{% endblock %}
+{% block heading %}Categories{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div>
+        <p class="eyebrow">Catalog taxonomy</p>
+        <h2 class="text-2xl font-black tracking-tight">Categories</h2>
+        <p class="mt-1 text-sm text-slate-600">{{ categories|length }} categories available for product classification.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="/admin/conditions" class="admin-button-secondary">Manage conditions</a>
+        <a href="/admin/categories/create" class="admin-button-primary">Add category</a>
+    </div>
+</div>
+{% if errors %}<div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">Please correct the highlighted fields.</div>{% endif %}
+<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div class="overflow-x-auto">
+        <table class="admin-table">
+            <thead><tr><th>Category</th><th>Slug</th><th>Subtitle</th><th>Image</th><th class="text-right">Actions</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+            {% for category in categories %}
+                <tr>
+                    <td><p class="font-semibold">{{ category.name }}</p><p class="text-xs text-slate-500">ID {{ category.id }}</p></td>
+                    <td><code class="text-sm">{{ category.slug }}</code></td>
+                    <td>{{ category.subtitle or '—' }}</td>
+                    <td>{% if category.image_media_id is not none %}Media #{{ category.image_media_id }}{% else %}—{% endif %}</td>
+                    <td><div class="flex justify-end gap-2"><a href="/admin/categories/{{ category.id }}/edit" class="admin-button-secondary">Edit</a><form method="POST" action="/admin/categories/{{ category.id }}/delete" data-confirm="Delete this category? This cannot be undone.">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Delete</button></form></div></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="px-5 py-10 text-center text-sm text-slate-500">No categories yet. Add the first category to begin.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

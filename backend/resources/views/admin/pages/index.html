@@ -1,0 +1,34 @@
+{% extends "layouts.admin" %}
+{% block title %}Pages{% endblock %}
+{% block heading %}Pages{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div>
+        <p class="eyebrow">Website content</p>
+        <h2 class="text-2xl font-black tracking-tight">CMS pages</h2>
+        <p class="mt-1 text-sm text-slate-600">{{ pages|length }} pages across all publication states.</p>
+    </div>
+    <a href="/admin/pages/create" class="admin-button-primary">Add page</a>
+</div>
+{% if errors %}<div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">Please correct the highlighted fields.</div>{% endif %}
+<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div class="overflow-x-auto">
+        <table class="admin-table">
+            <thead><tr><th>Page</th><th>Slug</th><th>Status</th><th>SEO title</th><th class="text-right">Actions</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+            {% for cms_page in pages %}
+                <tr>
+                    <td><p class="font-semibold">{{ cms_page.title }}</p><p class="text-xs text-slate-500">ID {{ cms_page.id }}</p></td>
+                    <td><code class="text-sm">{{ cms_page.slug }}</code></td>
+                    <td><span class="admin-badge">{{ cms_page.status|replace('_', ' ')|title }}</span></td>
+                    <td>{{ cms_page.seo_title or '—' }}</td>
+                    <td><div class="flex justify-end gap-2"><a href="/admin/pages/{{ cms_page.id }}/edit" class="admin-button-secondary">Edit</a><form method="POST" action="/admin/pages/{{ cms_page.id }}/delete" data-confirm="Delete this page? This cannot be undone.">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Delete</button></form></div></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="px-5 py-10 text-center text-sm text-slate-500">No pages yet. Add the first CMS page to begin.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

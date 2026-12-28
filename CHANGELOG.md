@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Phase 2.2 admin/CMS completion
+
+- Secured administrator defaults, login/authorization, session renewal, and CSRF behavior; added admin authentication and failure-path regression tests.
+- Added transactional media deletion with reference rechecks and file restoration, transactional primary-image updates, and cleanup-error propagation.
+- Added initial condition seeding and database-backed condition-filter validation so CMS-created conditions work publicly.
+- Improved product/content validation, Open Graph relationships, private-media defaults, settings old-input isolation, and HTMX navigation/event behavior.
+- Verified 30 Rust tests (16 admin, 10 catalog, 4 foundation), Clippy with warnings denied, Astro checks/build, JavaScript syntax, and a zero-vulnerability npm audit. No persistent database, dependency upgrade, commit, or push was performed.
+
+### Phase 2.1 public API stabilization
+
+- Added secure inline public media delivery and authenticated administrative/private downloads with visibility checks and regression tests.
+- Expanded catalog regression coverage for filtering, facets, sorting, pagination, invalid queries, published content, and privacy boundaries.
+- Added `updatedAt` to product/page API contracts and frontend TypeScript types for full API responses, pagination, and facets.
+- Verified 13 Rust tests and frontend TypeScript checks; no persistent database or migration was run.
+
+### R0 Clippy stabilization
+
+- Applied the minimal Clippy-suggested correction in the admin media download handler.
+- Verified formatting, locked compilation, Clippy with warnings denied, and all 12 Rust tests.
+
+### Phase 2.1 database and public-read API foundation
+
+- Added create-only SQLite migrations for catalog, media, content, settings, and content-version tables.
+- Added typed Laravel Rust models and relationships with integer minor-unit pricing and publication states.
+- Added public `/api/v1` product, category, brand, condition, and page read endpoints.
+- Added published-only visibility, private-media protection, server-side filtering/sorting/pagination, disjunctive facets, and Call-for-Price behavior.
+- Verified with formatting, Clippy with warnings denied, and the complete Rust test suite: 12 tests passed.
+
 ### Dependency and toolchain setup
 
 - Installed the approved Astro, TypeScript, Tailwind CSS, HTMX, Node adapter, and Astro checking dependencies.

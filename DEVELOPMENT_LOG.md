@@ -64,3 +64,39 @@
 - Tests: `npm run check` passed (21 files, 0 errors, 0 warnings, 0 hints); `npm run build` passed; `npm audit` reported 0 vulnerabilities; `npm ls --depth=0` completed; `git diff --check` passed.
 - Browser verification: immediate filter/header assertions passed, including stock quick filters and mobile multi-select. Responsive audits at `390px`, `768px`, `1024px`, and `1440px` found no overflow, broken images, non-WebP images, empty links, generic ARIA labels, or captured page errors; mobile small-target warnings were zero. Back/forward restoration and sampled HTTP `200` responses with correct content types passed.
 - Unresolved: a fresh Chrome Lighthouse score has not been measured, production security headers still require approval, and the desktop stock Power Rack asset and missing sidebar “Talk to Bryce” card remain pending. No commit or push was performed in this task.
+
+## 2026-12-24 — Phase 2.1 database and public-read API foundation
+
+- Created `backend/build.rs`, two create-only migrations under `backend/database/migrations/`, `backend/src/models.rs`, `backend/src/contracts.rs`, `backend/src/catalog.rs`, and `backend/tests/catalog.rs`.
+- Modified `backend/src/app.rs`, `backend/src/lib.rs`, `backend/src/routes/api.rs`, and `backend/src/testing.rs` to register migrations, expose public routes, and run isolated migrated tests.
+- Added catalog/content tables for media, categories, brands, conditions, products, product images, pages, website settings, and content versions. Money uses integer minor units; fixed-price and Call-for-Price states are constrained.
+- Implemented published-only product/page reads, public-only media mapping, server-side filtering, OR/AND filter logic, disjunctive facet counts, six sort options, pagination, query validation, and repeated/bracketed query-array support.
+- Updated `DATABASE.md`, `API_DOCUMENTATION.md`, `ARCHITECTURE.md`, and `PROJECT_STATUS.md` with the implemented schema, contracts, and status.
+- Tests: `cargo fmt --check` passed; `cargo clippy --all-targets -- -D warnings` passed; plain `cargo test` passed with 8 catalog tests and 4 foundation tests, zero failures, and zero doc-tests. An earlier full-suite attempt was interrupted by the app server; the final complete run passed after rebuilding the affected artifacts.
+- Unresolved: Astro mock-service integration, admin authentication/CRUD, CMS writes, cache invalidation, cart/orders/enquiries/CSV, persistent environment/storage configuration, server smoke testing, and production deployment remain pending. A later comment-only rebuild was interrupted by app-server restarts and left Cargo artifacts needing regeneration; the comment was reverted, leaving the tested functional source unchanged. No commit or push was performed.
+
+## 2026-12-28 — R0 Clippy stabilization
+
+- Applied the minimal Clippy-suggested correction in `backend/src/admin/media.rs` (`download`).
+- Tests: `cargo fmt --check`, `cargo check --locked`, `cargo clippy --all-targets -- -D warnings`, and `cargo test --locked` all passed; 12 tests passed (8 catalog and 4 foundation).
+- No database, dependency, architecture, or Git history changes were made in this step.
+
+## 2026-12-28 — Phase 2.1 public API stabilization
+
+- Split media delivery into public inline `/media/{id}` responses for explicitly public assets and authenticated `/admin/media/{id}/download` responses for administrative/private assets; anonymous private IDs return `404`.
+- Added storage-backed public/private media regression coverage and expanded filter, disjunctive facet, sorting, pagination, invalid-query, published-content, and privacy assertions.
+- Exposed existing `updated_at` values as `updatedAt` in product/page API contracts and added frontend TypeScript types for full API products, pages, pagination, and facets without changing UI components.
+- Reviewed the existing migrations and models; no persistent schema changes were needed for this milestone. The users `is_admin` default was assigned to the Phase 2.2 security review.
+- Tests: `cargo fmt --check`, `cargo check --locked`, `cargo clippy --all-targets -- -D warnings`, and `cargo test --locked` passed with 13 tests (9 catalog and 4 foundation). `npm run check` passed with zero errors, warnings, or hints. No persistent database or migration was run.
+
+## 2026-12-28 — Phase 2.2 admin/CMS completion
+
+- Hardened the existing admin implementation without rebuilding it: `is_admin` now defaults to `false`, non-administrator login is rejected, authenticated administrators are redirected away from login, session remember lifetime follows configuration, and the duplicate dashboard route was replaced with a redirect.
+- Reviewed and improved product, category, brand, condition, page, settings, and media validation. Product currency codes now require three ASCII letters; product canonical URLs are restricted to HTTP/HTTPS; the Open Graph media relationship was completed.
+- Added transactional product-image position/primary updates and media deletion safeguards. Media deletion rechecks product, category, and Open Graph references inside a transaction, uses a same-disk trash move, attempts to restore the file when metadata deletion fails, and surfaces restoration/cleanup failures instead of discarding them.
+- Seeded the approved initial conditions (`new`, `demo`, `used`, and `as-is`) and changed public condition-filter validation to use conditions stored in SQLite, so CMS-created conditions work while unknown values still return `400`.
+- Fixed admin template/media issues: private uploads default to private, public fallback links use `/media/{id}`, private downloads use the authenticated admin route, and missing storage paths are not rendered as broken image URLs.
+- Added HTMX from the existing `htmx.org` dependency and made sidebar/delete-confirmation handlers survive boosted navigation through delegated events. Settings forms now scope flashed old input with `form_id`, preventing one failed update from populating every settings form.
+- Added `backend/tests/admin.rs` coverage for authentication, authorization, CSRF, session renewal, validation, media privacy/cleanup, storage failures, referenced media, primary-image rollback, settings old input, and HTMX assets. Added catalog coverage for CMS-created conditions.
+- Final tests: `cargo fmt --check`, `cargo check --locked`, `cargo clippy --all-targets -- -D warnings`, and `cargo test --locked` passed with 30 tests (16 admin, 10 catalog, 4 foundation). `npm run check`, `npm run build`, both JavaScript syntax checks, `npm ls --depth=0`, and `npm audit --audit-level=high` passed; the audit found zero vulnerabilities.
+- No persistent SQLite database or persistent migration was created or run. Dependency manifests and lockfiles were not changed. Remaining work includes frontend/API integration, durable login throttling, content-version cache invalidation, production media URL/proxy verification, browser-level CMS smoke testing, and later cart/orders/enquiries/CSV phases. No commit or push was performed.

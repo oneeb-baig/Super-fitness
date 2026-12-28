@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>{% block title %}Admin{% endblock %} · Super Fitness</title>
+    <link rel="stylesheet" href="/admin.css">
+    <script src="/htmx.min.js" defer></script>
+    <script src="/admin.js" defer></script>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased">
+<a href="#admin-content" class="skip-link">Skip to content</a>
+<div class="min-h-screen lg:flex">
+    <aside id="admin-sidebar" class="hidden lg:flex lg:w-64 lg:shrink-0 lg:min-h-screen bg-slate-950 text-white flex-col" aria-label="Admin navigation">
+        <div class="flex items-center gap-3 px-6 py-6 border-b border-slate-800">
+            <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-400 text-slate-950 font-black">SF</span>
+            <div>
+                <p class="font-black tracking-tight">Super Fitness</p>
+                <p class="text-xs text-slate-400">Content management</p>
+            </div>
+        </div>
+        <nav class="flex-1 px-3 py-5 space-y-1" hx-boost="true">
+            <a href="/admin" class="admin-nav-link {% if page == 'dashboard' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+            <a href="/admin/products" class="admin-nav-link {% if page == 'products' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'products' %}aria-current="page"{% endif %}>Products</a>
+            <a href="/admin/categories" class="admin-nav-link {% if page == 'categories' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'categories' %}aria-current="page"{% endif %}>Categories</a>
+            <a href="/admin/brands" class="admin-nav-link {% if page == 'brands' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'brands' %}aria-current="page"{% endif %}>Brands</a>
+            <a href="/admin/pages" class="admin-nav-link {% if page == 'pages' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'pages' %}aria-current="page"{% endif %}>Pages</a>
+            <a href="/admin/media" class="admin-nav-link {% if page == 'media' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'media' %}aria-current="page"{% endif %}>Media</a>
+            <a href="/admin/settings" class="admin-nav-link {% if page == 'settings' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'settings' %}aria-current="page"{% endif %}>Settings</a>
+        </nav>
+        <div class="px-6 py-5 border-t border-slate-800 text-xs text-slate-400">Laravel Rust CMS</div>
+    </aside>
+
+    <div class="min-w-0 flex-1">
+        <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
+            <div class="flex items-center gap-3 px-4 sm:px-6 lg:px-8 h-16">
+                <button type="button" class="lg:hidden admin-icon-button" data-sidebar-toggle aria-controls="admin-sidebar" aria-expanded="false" aria-label="Open navigation">
+                    <span aria-hidden="true">☰</span>
+                </button>
+                <div class="min-w-0">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Super Fitness</p>
+                    <h1 class="text-lg font-bold truncate">{% block heading %}Admin{% endblock %}</h1>
+                </div>
+                <div class="ml-auto flex items-center gap-3">
+                    <span class="hidden sm:inline-flex items-center gap-2 text-xs font-semibold text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>Store online</span>
+                    <form method="POST" action="/logout">
+                        {{ csrf_field() }}
+                        <button type="submit" class="admin-button-secondary">Log out</button>
+                    </form>
+                </div>
+            </div>
+        </header>
+
+        <main id="admin-content" class="p-4 sm:p-6 lg:p-8">
+            {% if session("status") %}
+                <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">{{ session("status") }}</div>
+            {% endif %}
+            {% if session("error") %}
+                <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" role="alert">{{ session("error") }}</div>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+</body>
+</html>

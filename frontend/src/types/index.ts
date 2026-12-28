@@ -43,11 +43,91 @@ export interface Product {
   stockStatus: StockStatus;
 }
 
+export interface ProductImageResponse {
+  id: string;
+  url: string;
+  altText: string;
+  position: number;
+  isPrimary: boolean;
+}
+
+export interface SeoResponse {
+  title?: string;
+  description?: string;
+  canonicalUrl?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+}
+
+/** Full public API product representation; the UI-facing Product remains mock-compatible. */
+export type ProductResponse = Omit<Product, 'condition' | 'currency'> & {
+  condition: string;
+  currency: string;
+  sku: string;
+  shortDescription?: string;
+  description?: string;
+  priceMinor: number | null;
+  priceType: 'fixed' | 'call_for_price';
+  stockQuantity: number;
+  availability: 'available' | 'unavailable';
+  images: ProductImageResponse[];
+  specifications: Record<string, string>;
+  seo: SeoResponse;
+  publishedAt?: string;
+  updatedAt: string;
+};
+
+export interface PaginationMeta {
+  page: number;
+  perPage: number;
+  total: number;
+  lastPage: number;
+  hasMorePages: boolean;
+}
+
+export interface FilterOption {
+  value: string;
+  label: string;
+  count: number;
+  selected: boolean;
+}
+
+export interface CatalogFacets {
+  categories: FilterOption[];
+  brands: FilterOption[];
+  conditions: FilterOption[];
+  prices: FilterOption[];
+  availability: FilterOption[];
+}
+
+export interface CatalogListResponse {
+  data: ProductResponse[];
+  meta: PaginationMeta;
+  filters: CatalogFacets;
+}
+
+export interface Condition {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface PageResponse {
+  id: string;
+  title: string;
+  slug: string;
+  body?: string;
+  seo: SeoResponse;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ProductQuery {
   search?: string;
   categories?: string[];
   brands?: string[];
-  conditions?: ProductCondition[];
+  conditions?: string[];
   priceRanges?: PriceRange[];
   sort?: ProductSort;
   limit?: number;

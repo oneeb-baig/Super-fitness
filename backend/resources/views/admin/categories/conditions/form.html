@@ -1,0 +1,37 @@
+{% extends "layouts.admin" %}
+{% set editing = condition is not none %}
+{% block title %}{{ 'Edit condition' if editing else 'New condition' }}{% endblock %}
+{% block heading %}{{ 'Edit condition' if editing else 'New condition' }}{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/admin/conditions" class="text-sm font-semibold text-slate-600 hover:text-slate-950">← Back to conditions</a>
+    <h2 class="mt-2 text-2xl font-black tracking-tight">{{ condition.name if editing else 'Create a condition' }}</h2>
+</div>
+{% if errors %}<div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">Please correct the highlighted fields.</div>{% endif %}
+<form method="POST" action="{{ '/admin/conditions/' ~ condition.id ~ '/update' if editing else '/admin/conditions' }}" class="space-y-6">
+    {{ csrf_field() }}
+    {% if editing %}<input type="hidden" name="_method" value="PUT">{% endif %}
+    <section class="admin-panel">
+        <h3 class="admin-section-title">Condition details</h3>
+        <div class="grid gap-5 md:grid-cols-2">
+            <div>
+                <label for="name" class="admin-label">Name *</label>
+                <input id="name" name="name" required maxlength="255" class="admin-input {% if error('name') %}border-red-500{% endif %}" value="{{ old('name', condition.name if editing else '') }}">
+                {% if error('name') %}<p class="admin-error">{{ error('name') }}</p>{% endif %}
+            </div>
+            <div>
+                <label for="slug" class="admin-label">Slug</label>
+                <input id="slug" name="slug" maxlength="255" class="admin-input {% if error('slug') %}border-red-500{% endif %}" value="{{ old('slug', condition.slug if editing else '') }}" placeholder="Generated from the name when blank">
+                {% if error('slug') %}<p class="admin-error">{{ error('slug') }}</p>{% endif %}
+            </div>
+            <div>
+                <label for="sort_order" class="admin-label">Sort order</label>
+                <input id="sort_order" name="sort_order" type="number" min="0" class="admin-input {% if error('sort_order') %}border-red-500{% endif %}" value="{{ old('sort_order', condition.sort_order if editing else 0) }}">
+                <p class="admin-hint">Lower numbers appear first in condition filters.</p>
+                {% if error('sort_order') %}<p class="admin-error">{{ error('sort_order') }}</p>{% endif %}
+            </div>
+        </div>
+    </section>
+    <div class="flex flex-wrap gap-3"><button type="submit" class="admin-button-primary">{{ 'Save changes' if editing else 'Create condition' }}</button><a href="/admin/conditions" class="admin-button-secondary">Cancel</a></div>
+</form>
+{% endblock %}

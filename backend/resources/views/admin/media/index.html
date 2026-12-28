@@ -1,0 +1,83 @@
+{% extends "layouts.admin" %}
+{% block title %}Media{% endblock %}
+{% block heading %}Media{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div>
+        <p class="eyebrow">Content library</p>
+        <h2 class="text-2xl font-black tracking-tight">Media assets</h2>
+        <p class="mt-1 text-sm text-slate-600">{{ media|length }} uploaded {{ 'asset' if media|length == 1 else 'assets' }}. Public files have public URLs; private files require an authorized download.</p>
+    </div>
+</div>
+
+<section class="admin-panel">
+    <h3 class="admin-section-title">Upload an image</h3>
+    <p class="admin-hint">JPEG, PNG, GIF, BMP, or WebP, up to 5120 KB. The server generates a random file name.</p>
+    {% if errors %}
+        <div class="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">Please correct the highlighted fields.</div>
+    {% endif %}
+    <form method="POST" action="/admin/media" enctype="multipart/form-data" class="mt-5 space-y-5">
+        {{ csrf_field() }}
+        <div class="grid gap-5 md:grid-cols-2">
+            <div>
+                <label for="file" class="admin-label">Image *</label>
+                <input id="file" name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image.bmp" required class="admin-input {% if error('file') %}border-red-500{% endif %}">
+                {% if error('file') %}<p class="admin-error">{{ error('file') }}</p>{% endif %}
+            </div>
+            <div>
+                <label for="visibility" class="admin-label">Visibility *</label>
+                <select id="visibility" name="visibility" required class="admin-input {% if error('visibility') %}border-red-500{% endif %}">
+                    <option value="private" {% if old('visibility', 'private') == 'private' %}selected{% endif %}>Private</option>
+                    <option value="public" {% if old('visibility', 'private') == 'public' %}selected{% endif %}>Public</option>
+                </select>
+                {% if error('visibility') %}<p class="admin-error">{{ error('visibility') }}</p>{% endif %}
+                <p class="admin-hint">Private is the safer default and is only available through the authorized download route.</p>
+            </div>
+        </div>
+        <button type="submit" class="admin-button-primary">Upload media</button>
+    </form>
+</section>
+
+<section class="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div class="border-b border-slate-200 px-5 py-4">
+        <h3 class="font-bold">Library</h3>
+    </div>
+    <div class="grid gap-5 p-5 sm:grid-cols-2 xl:grid-cols-3">
+        {% for asset in media %}
+            <article class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div class="flex h-40 items-center justify-center bg-slate-100">
+                    {% if asset.visibility == 'public' %}
+                        <a href="{{ asset.public_url if asset.public_url is not none else '/media/' ~ asset.id }}" class="block h-full w-full" aria-label="Open public media asset {{ asset.id }}">
+                            <img src="{{ asset.public_url if asset.public_url is not none else '/media/' ~ asset.id }}" alt="Media asset {{ asset.id }}" class="h-full w-full object-cover">
+                        </a>
+                    {% else %}
+                        <div class="px-4 text-center">
+                            <span class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-slate-200 text-xl font-black text-slate-600" aria-hidden="true">SF</span>
+                            <p class="mt-3 text-sm font-semibold text-slate-600">Private media</p>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="space-y-3 p-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="admin-badge">{{ asset.visibility|title }}</span>
+                        <span class="text-xs text-slate-500">{{ asset.mime_type }}</span>
+                    </div>
+                    <p class="text-sm font-semibold">Media asset #{{ asset.id }}</p>
+                    <p class="text-xs text-slate-500">{{ asset.size_bytes }} bytes</p>
+                    {% if asset.visibility == 'public' %}
+                        <a href="{{ asset.public_url if asset.public_url is not none else '/media/' ~ asset.id }}" class="block break-all text-sm font-semibold text-slate-600 hover:text-slate-950">{{ asset.public_url if asset.public_url is not none else '/media/' ~ asset.id }}</a>
+                    {% else %}
+                        <a href="/admin/media/{{ asset.id }}/download" class="admin-button-secondary inline-flex">Download private file</a>
+                    {% endif %}
+                    <form method="POST" action="/admin/media/{{ asset.id }}/delete" data-confirm="Delete this media asset? This cannot be undone." class="border-t border-slate-100 pt-3">
+                        {{ csrf_field() }}
+                        <button type="submit" class="admin-button-danger">Delete</button>
+                    </form>
+                </div>
+            </article>
+        {% else %}
+            <p class="col-span-full px-5 py-10 text-center text-sm text-slate-500">No media uploaded yet. Add the first image above.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

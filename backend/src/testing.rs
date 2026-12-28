@@ -20,5 +20,7 @@ pub fn configure() -> ApplicationBuilder {
             ("WORKFLOW_STORE", "memory"),
             ("DB_CONNECTION", "sqlite"),
             ("DATABASE_URL", "sqlite::memory:"),
+            ("DB_MAX_CONNECTIONS", "1"),
         ])
+        .refresh_database()
 }

@@ -1,9 +1,22 @@
 use std::collections::BTreeMap;
 
+use axum::extract::Query as AxumQuery;
 use laravel::prelude::*;
+
+use crate::catalog::{self, CatalogQuery};
+use crate::contracts::{
+    BrandResponse, CatalogListResponse, CategoryResponse, ConditionResponse, PageResponse,
+    ProductResponse,
+};
 
 pub fn routes(route: &mut Router) {
     route.get("/version", version);
+    route.get("/v1/products", products);
+    route.get("/v1/products/{slug}", product);
+    route.get("/v1/categories", categories);
+    route.get("/v1/brands", brands);
+    route.get("/v1/conditions", conditions);
+    route.get("/v1/pages/{slug}", page);
 }
 
 async fn version() -> Json<BTreeMap<&'static str, &'static str>> {
@@ -11,4 +24,34 @@ async fn version() -> Json<BTreeMap<&'static str, &'static str>> {
         ("name", "super-fitness"),
         ("version", env!("CARGO_PKG_VERSION")),
     ]))
+}
+
+async fn products(
+    AxumQuery(pairs): AxumQuery<Vec<(String, String)>>,
+) -> laravel::Result<Json<CatalogListResponse>> {
+    Ok(Json(
+        catalog::list_products(CatalogQuery::from_pairs(pairs)).await?,
+    ))
+}
+
+async fn product(Params(slug): Params<String>) -> laravel::Result<Json<ProductResponse>> {
+    let product = catalog::get_product(&slug).await?.or_abort(404)?;
+    Ok(Json(product))
+}
+
+async fn categories() -> laravel::Result<Json<Vec<CategoryResponse>>> {
+    Ok(Json(catalog::list_categories().await?))
+}
+
+async fn brands() -> laravel::Result<Json<Vec<BrandResponse>>> {
+    Ok(Json(catalog::list_brands().await?))
+}
+
+async fn conditions() -> laravel::Result<Json<Vec<ConditionResponse>>> {
+    Ok(Json(catalog::list_conditions().await?))
+}
+
+async fn page(Params(slug): Params<String>) -> laravel::Result<Json<PageResponse>> {
+    let page = catalog::get_page(&slug).await?.or_abort(404)?;
+    Ok(Json(page))
 }

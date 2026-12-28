@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Administrator login · Super Fitness</title>
+    <link rel="stylesheet" href="/admin.css">
+    <script src="/htmx.min.js" defer></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-900">
+<main class="min-h-screen flex items-center justify-center p-4 sm:p-8">
+    <section class="w-full max-w-md rounded-2xl bg-white p-6 sm:p-8 shadow-2xl" aria-labelledby="login-title">
+        <div class="mb-8">
+            <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-yellow-400 text-slate-950 font-black">SF</span>
+            <p class="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-slate-500">Super Fitness</p>
+            <h1 id="login-title" class="mt-2 text-3xl font-black tracking-tight">Administrator login</h1>
+            <p class="mt-2 text-sm text-slate-600">Sign in to manage the store and website content.</p>
+        </div>
+        {% if errors %}
+            <div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">Please correct the highlighted fields.</div>
+        {% endif %}
+        <form method="POST" action="/login" class="space-y-5" hx-boost="true">
+            {{ csrf_field() }}
+            <div>
+                <label for="email" class="admin-label">Email address</label>
+                <input id="email" name="email" type="email" autocomplete="username" required value="{{ old('email', '') }}" class="admin-input {% if error('email') %}border-red-500{% endif %}">
+                {% if error('email') %}<p class="admin-error">{{ error('email') }}</p>{% endif %}
+            </div>
+            <div>
+                <label for="password" class="admin-label">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required class="admin-input {% if error('password') %}border-red-500{% endif %}">
+                {% if error('password') %}<p class="admin-error">{{ error('password') }}</p>{% endif %}
+            </div>
+            <label class="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-slate-300">Keep me signed in</label>
+            <button type="submit" class="admin-button-primary w-full">Sign in</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

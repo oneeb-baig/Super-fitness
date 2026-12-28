@@ -1,0 +1,101 @@
+{% extends "layouts.admin" %}
+{% set editing = product is not none %}
+{% block title %}{{ 'Edit product' if editing else 'New product' }}{% endblock %}
+{% block heading %}{{ 'Edit product' if editing else 'New product' }}{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/admin/products" class="text-sm font-semibold text-slate-600 hover:text-slate-950">← Back to products</a>
+    <h2 class="mt-2 text-2xl font-black tracking-tight">{{ product.name if editing else 'Create a product' }}</h2>
+</div>
+{% if errors %}<div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">Please correct the highlighted fields.</div>{% endif %}
+<form method="POST" action="{{ '/admin/products/' ~ product.id ~ '/update' if editing else '/admin/products' }}" class="space-y-6">
+    {{ csrf_field() }}
+    {% if editing %}<input type="hidden" name="_method" value="PUT">{% endif %}
+    <section class="admin-panel">
+        <h3 class="admin-section-title">Basic information</h3>
+        <div class="grid gap-5 md:grid-cols-2">
+            <div><label for="name" class="admin-label">Name *</label><input id="name" name="name" required class="admin-input" value="{{ old('name', product.name if editing else '') }}">{% if error('name') %}<p class="admin-error">{{ error('name') }}</p>{% endif %}</div>
+            <div><label for="sku" class="admin-label">SKU *</label><input id="sku" name="sku" required class="admin-input" value="{{ old('sku', product.sku if editing else '') }}">{% if error('sku') %}<p class="admin-error">{{ error('sku') }}</p>{% endif %}</div>
+            <div class="md:col-span-2"><label for="slug" class="admin-label">Slug</label><input id="slug" name="slug" class="admin-input" value="{{ old('slug', product.slug if editing else '') }}" placeholder="Generated from the name when blank"><p class="admin-hint">Leave blank to generate a URL-safe slug.</p>{% if error('slug') %}<p class="admin-error">{{ error('slug') }}</p>{% endif %}</div>
+            <div class="md:col-span-2"><label for="short_description" class="admin-label">Short description</label><textarea id="short_description" name="short_description" rows="3" class="admin-input">{{ old('short_description', product.short_description if editing else '') }}</textarea></div>
+            <div class="md:col-span-2"><label for="description" class="admin-label">Description</label><textarea id="description" name="description" rows="6" class="admin-input">{{ old('description', product.description if editing else '') }}</textarea></div>
+        </div>
+    </section>
+    <section class="admin-panel">
+        <h3 class="admin-section-title">Classification</h3>
+        <div class="grid gap-5 md:grid-cols-3">
+            <div><label for="category_id" class="admin-label">Category *</label><select id="category_id" name="category_id" required class="admin-input"><option value="">Select a category</option>{% for category in categories %}<option value="{{ category.id }}" {% if old('category_id', product.category_id if editing else '')|string == category.id|string %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select>{% if error('category_id') %}<p class="admin-error">{{ error('category_id') }}</p>{% endif %}</div>
+            <div><label for="brand_id" class="admin-label">Brand *</label><select id="brand_id" name="brand_id" required class="admin-input"><option value="">Select a brand</option>{% for brand in brands %}<option value="{{ brand.id }}" {% if old('brand_id', product.brand_id if editing else '')|string == brand.id|string %}selected{% endif %}>{{ brand.name }}</option>{% endfor %}</select>{% if error('brand_id') %}<p class="admin-error">{{ error('brand_id') }}</p>{% endif %}</div>
+            <div><label for="condition_id" class="admin-label">Condition *</label><select id="condition_id" name="condition_id" required class="admin-input"><option value="">Select a condition</option>{% for condition in conditions %}<option value="{{ condition.id }}" {% if old('condition_id', product.condition_id if editing else '')|string == condition.id|string %}selected{% endif %}>{{ condition.name }}</option>{% endfor %}</select>{% if error('condition_id') %}<p class="admin-error">{{ error('condition_id') }}</p>{% endif %}</div>
+        </div>
+    </section>
+    <section class="admin-panel">
+        <h3 class="admin-section-title">Pricing and inventory</h3>
+        <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            <div><label for="price_type" class="admin-label">Price type *</label><select id="price_type" name="price_type" required class="admin-input"><option value="fixed" {% if old('price_type', product.price_type if editing else 'fixed') == 'fixed' %}selected{% endif %}>Fixed price</option><option value="call_for_price" {% if old('price_type', product.price_type if editing else '') == 'call_for_price' %}selected{% endif %}>Call for Price</option></select></div>
+            <div><label for="price" class="admin-label">Price</label><input id="price" name="price" inputmode="decimal" class="admin-input" value="{{ old('price', price) }}" placeholder="0.00"><p class="admin-hint">Required for fixed price; leave blank for Call for Price.</p>{% if error('price') %}<p class="admin-error">{{ error('price') }}</p>{% endif %}</div>
+            <div><label for="currency" class="admin-label">Currency *</label><input id="currency" name="currency" required minlength="3" maxlength="3" class="admin-input uppercase" value="{{ old('currency', product.currency if editing else 'USD') }}"></div>
+            <div><label for="status" class="admin-label">Publication status *</label><select id="status" name="status" required class="admin-input">{% for value in ['draft', 'published', 'unpublished'] %}<option value="{{ value }}" {% if old('status', product.status if editing else 'draft') == value %}selected{% endif %}>{{ value|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+            <div><label for="stock_quantity" class="admin-label">Stock quantity</label><input id="stock_quantity" name="stock_quantity" type="number" min="0" class="admin-input" value="{{ old('stock_quantity', product.stock_quantity if editing else 0) }}"></div>
+            <div><label for="stock_status" class="admin-label">Stock status *</label><select id="stock_status" name="stock_status" class="admin-input">{% for value in ['in_stock', 'low_stock', 'out_of_stock'] %}<option value="{{ value }}" {% if old('stock_status', product.stock_status if editing else 'out_of_stock') == value %}selected{% endif %}>{{ value|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+            <div><label for="availability" class="admin-label">Availability *</label><select id="availability" name="availability" class="admin-input"><option value="available" {% if old('availability', product.availability if editing else 'available') == 'available' %}selected{% endif %}>Available</option><option value="unavailable" {% if old('availability', product.availability if editing else '') == 'unavailable' %}selected{% endif %}>Unavailable</option></select></div>
+            <label class="flex items-end gap-2 pb-3 text-sm font-medium"><input type="checkbox" name="featured" value="1" {% if old('featured', product.featured if editing else false) %}checked{% endif %}> Featured product</label>
+        </div>
+    </section>
+    <section class="admin-panel">
+        <h3 class="admin-section-title">Specifications</h3>
+        <label for="specifications" class="admin-label">Specification key-value pairs</label>
+        <textarea id="specifications" name="specifications" rows="5" class="admin-input font-mono text-sm" placeholder="Warranty: 2 years&#10;Material: Steel">{{ old('specifications', specifications) }}</textarea>
+        <p class="admin-hint">Enter one Key: Value pair per line. Stored as JSON in SQLite.</p>{% if error('specifications') %}<p class="admin-error">{{ error('specifications') }}</p>{% endif %}
+    </section>
+    <section class="admin-panel">
+        <h3 class="admin-section-title">SEO and social metadata</h3>
+        <div class="grid gap-5 md:grid-cols-2">
+            <div><label for="seo_title" class="admin-label">SEO title</label><input id="seo_title" name="seo_title" class="admin-input" value="{{ old('seo_title', product.seo_title if editing else '') }}"></div>
+            <div><label for="canonical_url" class="admin-label">Canonical URL</label><input id="canonical_url" name="canonical_url" class="admin-input" value="{{ old('canonical_url', product.canonical_url if editing else '') }}"></div>
+            <div class="md:col-span-2"><label for="seo_description" class="admin-label">SEO description</label><textarea id="seo_description" name="seo_description" rows="3" class="admin-input">{{ old('seo_description', product.seo_description if editing else '') }}</textarea></div>
+            <div><label for="og_title" class="admin-label">Open Graph title</label><input id="og_title" name="og_title" class="admin-input" value="{{ old('og_title', product.og_title if editing else '') }}"></div>
+            <div><label for="og_image_media_id" class="admin-label">Open Graph image</label><select id="og_image_media_id" name="og_image_media_id" class="admin-input"><option value="">No image</option>{% for asset in media_assets %}<option value="{{ asset.id }}" {% if old('og_image_media_id', product.og_image_media_id if editing else '')|string == asset.id|string %}selected{% endif %}>Media #{{ asset.id }} ({{ asset.visibility }})</option>{% endfor %}</select></div>
+            <div class="md:col-span-2"><label for="og_description" class="admin-label">Open Graph description</label><textarea id="og_description" name="og_description" rows="3" class="admin-input">{{ old('og_description', product.og_description if editing else '') }}</textarea></div>
+        </div>
+    </section>
+    <div class="flex flex-wrap gap-3"><button type="submit" class="admin-button-primary">{{ 'Save changes' if editing else 'Create product' }}</button><a href="/admin/products" class="admin-button-secondary">Cancel</a></div>
+</form>
+{% if editing %}
+<section class="mt-8 admin-panel">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h3 class="admin-section-title">Product images</h3><p class="admin-hint">Set display order, choose one primary image, and add alt text.</p></div><a href="/admin/media" class="admin-button-secondary">Media library</a></div>
+    <div class="space-y-4">
+    {% for image in images %}
+        <form method="POST" action="/admin/product-images/{{ image.id }}/update" class="rounded-xl border border-slate-200 p-4">
+            {{ csrf_field() }}<input type="hidden" name="_method" value="PUT">
+            <div class="grid gap-4 md:grid-cols-4">
+                <div><label class="admin-label">Media asset</label><select name="media_asset_id" class="admin-input">{% for asset in media_assets %}<option value="{{ asset.id }}" {% if image.media_asset_id == asset.id %}selected{% endif %}>Media #{{ asset.id }}</option>{% endfor %}</select></div>
+                <div><label class="admin-label">Position</label><input type="number" min="0" name="position" value="{{ image.position }}" class="admin-input"></div>
+                <div><label class="admin-label">Alt text</label><input name="alt_text" value="{{ image.alt_text }}" class="admin-input"></div>
+                <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="is_primary" value="1" {% if image.is_primary %}checked{% endif %}> Primary image</label>
+            </div>
+            <div class="mt-4 flex gap-2"><button type="submit" class="admin-button-secondary">Save image</button></div>
+        </form>
+        <form method="POST" action="/admin/product-images/{{ image.id }}/delete" data-confirm="Remove this image from the product?" class="mb-4">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Remove image</button></form>
+    {% else %}
+        <p class="text-sm text-slate-500">No images attached yet.</p>
+    {% endfor %}
+    </div>
+    <div class="mt-6 grid gap-6 border-t border-slate-200 pt-6 lg:grid-cols-2">
+        <form method="POST" action="/admin/products/{{ product.id }}/images" class="space-y-4">
+            <h4 class="font-bold">Attach existing media</h4>{{ csrf_field() }}
+            <div><label class="admin-label">Media asset *</label><select name="media_asset_id" required class="admin-input"><option value="">Select media</option>{% for asset in media_assets %}<option value="{{ asset.id }}">Media #{{ asset.id }} ({{ asset.visibility }})</option>{% endfor %}</select></div>
+            <div class="grid grid-cols-2 gap-4"><div><label class="admin-label">Position</label><input type="number" min="0" name="position" class="admin-input" placeholder="Automatic"></div><label class="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" name="is_primary" value="1"> Primary</label></div>
+            <div><label class="admin-label">Alt text</label><input name="alt_text" class="admin-input"></div><button type="submit" class="admin-button-secondary">Attach image</button>
+        </form>
+        <form method="POST" action="/admin/products/{{ product.id }}/images/upload" enctype="multipart/form-data" class="space-y-4">
+            <h4 class="font-bold">Upload new image</h4>{{ csrf_field() }}
+            <div><label class="admin-label">Image *</label><input type="file" name="file" accept="image/jpeg,image/png,image/webp,image/gif,image.bmp" required class="admin-input"></div>
+            <div><label class="admin-label">Visibility *</label><select name="visibility" class="admin-input"><option value="private" selected>Private</option><option value="public">Public</option></select></div>
+            <div class="grid grid-cols-2 gap-4"><div><label class="admin-label">Position</label><input type="number" min="0" name="position" class="admin-input" placeholder="Automatic"></div><label class="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" name="is_primary" value="1"> Primary</label></div>
+            <div><label class="admin-label">Alt text</label><input name="alt_text" class="admin-input"></div><button type="submit" class="admin-button-primary">Upload and attach</button>
+        </form>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

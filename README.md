@@ -17,7 +17,10 @@ A marketplace for new and used commercial gym equipment.
 - Phase 1 initial pages are implemented for review: design system, shared header/footer, homepage, and inventory listing with temporary mock data.
 - Mock domain contracts and catalog services are separated from visual components in `frontend/src/types`, `frontend/src/data`, and `frontend/src/services`.
 - Selected supplied images are copied into `frontend/public/images`; the original `assets/` folder is unchanged.
-- Backend dependency manifest and bootstrap exist, and `cargo check` passes. Backend tests, runtime configuration, database migrations, CMS, and API integration remain pending.
+- Phase 2.1 backend foundation and stabilization are implemented: initial SQLite migrations, typed models/relationships, public-read `/api/v1` catalog/page APIs, secure public/private media routes, and complete API response contracts.
+- Phase 2.2 admin/CMS hardening is implemented: administrator authentication/authorization, session renewal and CSRF checks, product/taxonomy/page/settings/media management, MiniJinja templates, and HTMX progressive enhancement. Media deletion and primary-image changes use transactional database safeguards.
+- Verification passes: formatting, locked compilation, Clippy with warnings denied, all 30 Rust tests (16 admin, 10 catalog, 4 foundation), Astro TypeScript checks, and the Astro production build. `npm audit` reports zero vulnerabilities.
+- Astro still uses temporary mock data. Frontend/API integration, persistent runtime configuration, cache invalidation, cart/orders/enquiries/CSV, and production deployment remain pending.
 - No production deployment has been configured.
 
 ## Development setup
@@ -37,15 +40,28 @@ npm run check
 ```text
 cd backend
 cargo fetch
-cargo check
+cargo check --locked
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test --locked
 ```
 
-Backend runtime configuration and database migrations are still pending. Use Cargo commands for backend development; Laravel CLI is not installed.
+The initial migrations are registered in the backend application and run against isolated in-memory SQLite databases during tests. Persistent runtime configuration and a production database have not been configured. Use Cargo commands for backend development; Laravel CLI is not installed.
+
+Public read endpoints are documented in `API_DOCUMENTATION.md`; schema and relationships are documented in `DATABASE.md`.
 
 ## Frontend preview routes
 
 - `/` — homepage design preview using temporary mock content.
 - `/inventory` — inventory design preview with native GET search, sorting, and mock filters.
+
+## Admin/CMS routes
+
+- `/login` — administrator login; non-administrator accounts are rejected.
+- `/admin` — authenticated administrator dashboard.
+- `/admin/products`, `/admin/categories`, `/admin/brands`, `/admin/conditions`, `/admin/pages`, `/admin/media`, and `/admin/settings` — existing CMS management screens.
+
+The CMS uses MiniJinja, native HTML forms, and HTMX. Private media downloads require an authenticated administrator; anonymous public media is served only for assets explicitly marked public. Tests use isolated in-memory SQLite databases and fake storage; no persistent database is created by the test suite.
 
 ## Environment and secrets
 
