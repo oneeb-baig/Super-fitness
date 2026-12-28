@@ -5,7 +5,8 @@ import HiddenFilters from '../components/HiddenFilters.astro';
 import InventorySidebar from '../components/InventorySidebar.astro';
 import ProductCard from '../components/ProductCard.astro';
 import { catalogService } from '../services/catalog';
-import { mockCatalogTotal } from '../data/mockContent';
+import { loadRegisteredPage } from '../services/content';
+import { cmsBoolean, cmsText, pageSection, sectionContent } from '../utils/cms';
 import {
   conditionOptions,
   priceOptions,
@@ -16,12 +17,16 @@ import {
 import { catalogUrl, parseCatalogQuery, removeCatalogFilter } from '../utils/catalogQuery';
 
 const params = Astro.url.searchParams;
-const [categories, brands] = await Promise.all([
+const [categories, brands, conditions, overview, registered] = await Promise.all([
   catalogService.listCategories(),
   catalogService.listBrands(),
+  catalogService.listConditions(),
+  catalogService.listProductPage({ sort: 'featured', perPage: 100 }),
+  loadRegisteredPage('inventory'),
 ]);
-
-const queryState = parseCatalogQuery(params, categories, brands);
+const page = registered.page;
+const totalListings = overview.meta.total;
+const queryState = parseCatalogQuery(params, categories, brands, conditions);
 const {
   rawCategories,
   rawBrands,
@@ -30,70 +35,77 @@ const {
   selectedConditions,
   selectedPriceRanges,
 } = queryState;
-const sort = sortOptions.some((option) => option.value === params.get('sort')) ? queryState.sort : 'price_desc';
-const isPreview = params.toString().length === 0;
-const displaySort = sort;
-const catalogSort = sort;
-const resetUrl = '/inventory?sort=price_desc';
-
-const products = await catalogService.listProducts({
-  search: params.get('q')?.trim() ?? '',
+const configuredSort = cmsText(sectionContent(page, 'catalog_controls'), 'default_sort', 'price_desc');
+const sort = sortOptions.some((option) => option.value === params.get('sort'))
+  ? queryState.sort
+  : sortOptions.some((option) => option.value === configuredSort) ? configuredSort as typeof queryState.sort : 'price_desc';
+const currentPage = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+const catalogPage = await catalogService.listProductPage({
+  search: queryState.search,
   categories: selectedCategories,
   brands: selectedBrands,
   conditions: selectedConditions,
   priceRanges: selectedPriceRanges,
-  sort: catalogSort,
+  sort,
+  page: currentPage,
+  perPage: 24,
 });
-const search = params.get('q')?.trim() ?? '';
-
-const urlWithFilter = (key: string, value: string | null): string =>
-  catalogUrl(params, key, value, '/inventory');
-const removeFilter = (key: string, value: string): string =>
-  removeCatalogFilter(params, key, value, '/inventory');
-
-const categoryLabel = (value: string): string =>
-  sidebarCategoryOptions.find((option) => option.value === value)?.label
-  ?? categories.find((category) => category.slug === value)?.name
-  ?? value;
-const brandLabel = (value: string): string =>
-  sidebarBrandOptions.find((option) => option.value === value)?.label
-  ?? brands.find((brand) => brand.slug === value)?.name
-  ?? value;
+const products = catalogPage.products;
+const facets = catalogPage.filters;
+const hasApiFacets = facets.categories.length > 0 || facets.brands.length > 0 || facets.conditions.length > 0 || facets.prices.length > 0 || facets.availability.length > 0;
+const filterFacets = hasApiFacets ? facets : undefined;
+const liveFilterProps = { categories, brands, conditions, facets: filterFacets, totalCount: totalListings };
+const pageMissing = page === null;
+const showFilters = cmsBoolean(sectionContent(page, 'catalog_controls'), 'show_filters', true);
+const sectionText = (section: string, field: string, fallback = '') => cmsText(sectionContent(page, section), field, fallback);
+const sectionVisible = (key: string): boolean => {
+  if (!page) return true;
+  return pageSection(page, key)?.enabled ?? false;
+};
+const sectionOrder = (key: string, fallback: number): number => page ? pageSection(page, key)?.position ?? fallback : fallback;
+const sectionStyle = (key: string, fallback: number) => `order:${sectionOrder(key, fallback)}`;
+const search = queryState.search;
+const displaySort = sort;
+const resetUrl = sectionText('catalog_controls', 'reset_url', '/inventory?sort=price_desc');
+const inventoryEyebrow = sectionText('inventory_header', 'eyebrow', `Stock list / {count} listings / Updated daily`).replace('{count}', String(totalListings));
+const inventoryHeading = sectionText('inventory_header', 'heading', 'Everything on the Floor.');
+const inventoryDescription = sectionText('inventory_header', 'description');
+const resultsHeading = sectionText('product_results', 'heading', 'Product listings') || 'Product listings';
+const emptyHeading = sectionText('product_results', 'empty_heading', 'No equipment matches these filters.');
+const emptyDescription = sectionText('product_results', 'empty_description', 'Try removing a filter or searching for another brand or machine.');
+const isPreview = params.toString().length === 0;
+const urlWithFilter = (key: string, value: string | null): string => catalogUrl(params, key, value, '/inventory');
+const removeFilter = (key: string, value: string): string => removeCatalogFilter(params, key, value, '/inventory');
+const categoryLabel = (value: string): string => categories.find((category) => category.slug === value)?.name ?? sidebarCategoryOptions.find((option) => option.value === value)?.label ?? value;
+const brandLabel = (value: string): string => brands.find((brand) => brand.slug === value)?.name ?? sidebarBrandOptions.find((option) => option.value === value)?.label ?? value;
 const selectedFilters = [
   ...(search ? [{ key: 'q', value: search, label: `Search: ${search}` }] : []),
   ...rawCategories.map((value) => ({ key: 'category', value, label: categoryLabel(value) })),
   ...rawBrands.map((value) => ({ key: 'brand', value, label: brandLabel(value) })),
-  ...selectedConditions.map((value) => ({
-    key: 'condition',
-    value,
-    label: conditionOptions.find((option) => option.value === value)?.label ?? value,
-  })),
-  ...selectedPriceRanges.map((value) => ({
-    key: 'price',
-    value,
-    label: priceOptions.find((option) => option.value === value)?.label ?? value,
-  })),
+  ...selectedConditions.map((value) => ({ key: 'condition', value, label: conditions.find((condition) => condition.slug === value)?.name ?? conditionOptions.find((option) => option.value === value)?.label ?? value })),
+  ...selectedPriceRanges.map((value) => ({ key: 'price', value, label: priceOptions.find((option) => option.value === value)?.label ?? value })),
 ];
-
-const hiddenFilterProps = {
-  search,
-  categories: rawCategories,
-  brands: rawBrands,
-  conditions: selectedConditions,
-  priceRanges: selectedPriceRanges,
-  sort: displaySort,
+const hiddenFilterProps = { search, categories: rawCategories, brands: rawBrands, conditions: selectedConditions, priceRanges: selectedPriceRanges, sort: displaySort };
+const pageUrl = (pageNumber: number): string => {
+  const next = new URLSearchParams(params);
+  next.set('page', String(pageNumber));
+  return `/inventory?${next.toString()}`;
 };
 ---
 
 <Layout
-  title="Inventory | Super Fitness"
-  description="Browse Super Fitness new, demo, used, and clearance commercial gym equipment."
+  title={pageMissing ? 'Page unavailable | Super Fitness' : page?.seo.title ?? 'Inventory | Super Fitness'}
+  description={page?.seo.description ?? 'Browse Super Fitness new, demo, used, and clearance commercial gym equipment.'}
   headerVariant="homepage"
   footerVariant="inventory"
   bodyClass="inventory-page"
 >
+  {pageMissing ? (
+    <section class="container-sf empty-state"><h1 class="font-display">This page is not available.</h1><p>It may be a draft or may have been unpublished.</p><a class="btn btn-yellow" href="/">Return to the homepage</a></section>
+  ) : (
+  <div class="inventory-page-content">
   <div class="inventory-layout">
-    <InventorySidebar
+    {sectionVisible('catalog_controls') && showFilters && <InventorySidebar
       idPrefix="stock-sidebar"
       search={search}
       sort={displaySort}
@@ -102,15 +114,17 @@ const hiddenFilterProps = {
       selectedBrands={rawBrands}
       selectedConditions={selectedConditions}
       selectedPriceRanges={selectedPriceRanges}
-    />
+      {...liveFilterProps}
+    />}
 
-    <section class="inventory-content" aria-labelledby="listings-heading">
-      <header class="inventory-header">
-        <p class="eyebrow">Stock list / {mockCatalogTotal} listings / Updated daily</p>
-        <h1 class="inventory-title font-display"><span class="inventory-title-line">Everything on the</span> <span class="inventory-title-line">Floor.</span></h1>
+    <section class="inventory-content" aria-labelledby="listings-heading" style="display:flex;flex-direction:column">
+      <header class="inventory-header" data-cms-section="inventory_header" hidden={!sectionVisible('inventory_header')} style={sectionStyle('inventory_header', 0)}>
+        <p class="eyebrow">{inventoryEyebrow}</p>
+        <h1 class="inventory-title font-display">{inventoryHeading}</h1>
+        {inventoryDescription && <p class="inventory-header-description">{inventoryDescription}</p>}
       </header>
 
-      <div class="inventory-mobile-tools" data-catalog-region="tools">
+      <div class="inventory-mobile-tools" data-catalog-region="tools" data-cms-section="catalog_controls" hidden={!sectionVisible('catalog_controls')} style={sectionStyle('catalog_controls', 1)}>
         <form class="inventory-search-form" action="/inventory" method="get" role="search">
           <label class="sr-only" for="inventory-search">Search inventory</label>
           <input id="inventory-search" class="inventory-search" type="search" name="q" value={search} placeholder="Search brand, machine or muscle group" />
@@ -120,7 +134,7 @@ const hiddenFilterProps = {
 
         <nav class="chip-row inventory-chip-row" aria-label="Filter by category" data-horizontal-slider tabindex="0">
           <a class:list={['chip', rawCategories.length === 0 ? 'chip-active' : '']} href={urlWithFilter('category', null)} data-catalog-link>
-            All Floor Stock <span class="chip-count">{mockCatalogTotal}</span>
+            All Floor Stock <span class="chip-count">{totalListings}</span>
           </a>
           {categories.map((category) => (
             <a class:list={['chip', rawCategories.includes(category.slug) ? 'chip-active' : '']} href={urlWithFilter('category', category.slug)} data-catalog-link>
@@ -130,7 +144,7 @@ const hiddenFilterProps = {
         </nav>
 
         <div class="inventory-toolbar">
-          <button class="btn btn-dark inventory-filter-open" type="button" data-filter-open>Filters</button>
+          {showFilters && <button class="btn btn-dark inventory-filter-open" type="button" data-filter-open>Filters</button>}
           <form class="inventory-sort-form inventory-sort-mobile" action="/inventory" method="get" data-auto-filter>
             <HiddenFilters {...hiddenFilterProps} includeSort={false} />
             <label class="sr-only" for="inventory-sort-mobile">Sort products</label>
@@ -142,7 +156,7 @@ const hiddenFilterProps = {
         </div>
       </div>
 
-      <div class="inventory-selection-bar" data-catalog-region="selection">
+      <div class="inventory-selection-bar" data-catalog-region="selection" hidden={!sectionVisible('catalog_controls')} style={sectionStyle('catalog_controls', 1)}>
         {isPreview ? (
           <div class="selected-filters" role="group" aria-label="Quick filters">
             <a class="selected-filter" href={urlWithFilter('condition', 'new')} data-catalog-link>NEW <span aria-hidden="true">+</span></a>
@@ -172,24 +186,27 @@ const hiddenFilterProps = {
         </div>
       </div>
 
-      <section class="inventory-results" aria-labelledby="listings-heading" data-catalog-region="products">
-        <h2 id="listings-heading" class="sr-only">Product listings</h2>
+      <section class="inventory-results" aria-labelledby="listings-heading" data-catalog-region="products" data-cms-section="product_results" hidden={!sectionVisible('product_results')} style={sectionStyle('product_results', 2)}>
+        <h2 id="listings-heading" class="sr-only">{resultsHeading}</h2>
         {products.length > 0 ? (
           <div class="product-grid inventory-product-grid">
             {products.map((product, index) => <ProductCard product={product} eager={index < 2} />)}
           </div>
         ) : (
           <div class="empty-state">
-            <h3 class="font-display">No equipment matches these filters.</h3>
-            <p>Try removing a filter or searching for another brand or machine.</p>
+            <h3 class="font-display">{emptyHeading}</h3>
+            <p>{emptyDescription}</p>
             <a class="btn btn-yellow" href={resetUrl} data-catalog-link>Reset filters</a>
           </div>
         )}
+        {catalogPage.meta.lastPage > 1 && <nav class="inventory-pagination" aria-label="Inventory pages">
+          {Array.from({ length: catalogPage.meta.lastPage }, (_, index) => index + 1).map((number) => <a class="btn btn-secondary" href={pageUrl(number)} aria-current={number === catalogPage.meta.page ? 'page' : undefined} data-catalog-link>{number}</a>)}
+        </nav>}
       </section>
     </section>
   </div>
 
-  <FilterSheet
+  {sectionVisible('catalog_controls') && showFilters && <FilterSheet
     idPrefix="stock-sheet"
     search={search}
     sort={displaySort}
@@ -200,5 +217,8 @@ const hiddenFilterProps = {
     resetUrl={resetUrl}
     action="/inventory"
     includeCategories={false}
-  />
+    {...liveFilterProps}
+  />}
+  </div>
+  )}
 </Layout>

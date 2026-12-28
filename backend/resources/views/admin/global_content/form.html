@@ -1,0 +1,64 @@
+{% extends "layouts.admin" %}
+{% block title %}{{ content_name }}{% endblock %}
+{% block heading %}{{ content_name }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div><a href="/admin/pages" class="text-sm font-semibold text-slate-600">← Pages</a><h2 class="mt-2 text-2xl font-black tracking-tight">{{ content_name }}</h2><p class="mt-1 text-sm text-slate-500">Published changes are served to every public page on the next request; no Astro rebuild is required.</p></div>
+    <span class="admin-badge">Schema v{{ schema_version }}</span>
+</div>
+{% if errors %}<div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">Please correct the highlighted fields.</div>{% endif %}
+<form method="POST" action="/admin/{{ content_key }}/update" class="space-y-6" data-global-content-form>
+    {{ csrf_field() }}
+    <section class="admin-panel">
+        <h3 class="admin-section-title">Display settings</h3>
+        <div class="grid gap-5 md:grid-cols-2">
+        {% for field in fields %}
+            <div class="{% if field.kind == 'textarea' %}md:col-span-2{% endif %}">
+                <label for="global-{{ field.key }}" class="admin-label">{{ field.label }}{% if field.required %} *{% endif %}</label>
+                {% if field.kind == 'boolean' %}
+                    <input id="global-{{ field.key }}" type="checkbox" name="content[{{ field.key }}]" value="true" {% if scalar[field.key]|default('') == 'true' or scalar[field.key]|default('') == 'on' or scalar[field.key]|default('') == '1' %}checked{% endif %} class="h-5 w-5 rounded border-slate-300">
+                {% elif field.kind == 'textarea' %}
+                    <textarea id="global-{{ field.key }}" name="content[{{ field.key }}]" rows="4" class="admin-input">{{ scalar[field.key]|default('') }}</textarea>
+                {% else %}
+                    <input id="global-{{ field.key }}" name="content[{{ field.key }}]" class="admin-input" value="{{ scalar[field.key]|default('') }}">
+                {% endif %}
+            </div>
+        {% endfor %}
+        </div>
+    </section>
+
+    {% for repeater in repeaters %}
+    <section class="admin-panel" data-global-repeater data-group="{{ repeater.group }}">
+        <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="admin-section-title">{{ repeater.label }}</h3><p class="admin-hint">Use the arrows to order links. Empty URLs keep an item disabled rather than creating a fake destination.</p></div><button type="button" class="admin-button-secondary" data-add-global-item="{{ repeater.group }}">Add item</button></div>
+        <div class="mt-4 space-y-3" data-global-repeater-list>
+        {% for item in repeater.items %}
+            {% set item_index = repeater.start + loop.index0 %}
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4" data-global-repeater-item data-item-index="{{ item_index }}">
+                <input type="hidden" name="items[{{ item_index }}][group]" value="{{ repeater.group }}">
+                <div class="mb-3 flex justify-end gap-2"><button type="button" class="admin-button-secondary" data-move-global-item="up">↑ Up</button><button type="button" class="admin-button-secondary" data-move-global-item="down">↓ Down</button><button type="button" class="admin-button-danger" data-remove-global-item>Remove</button></div>
+                <div class="grid gap-4 md:grid-cols-2">
+                {% for field in repeater.fields %}
+                    <div><label class="admin-label">{{ field.label }}{% if field.required %} *{% endif %}</label>
+                    {% if field.kind == 'boolean' %}<input type="checkbox" name="items[{{ item_index }}][{{ field.key }}]" value="true" {% if item[field.key]|default('') == 'true' or item[field.key]|default('') == 'on' or item[field.key]|default('') == '1' %}checked{% endif %} class="h-5 w-5 rounded border-slate-300">{% else %}<input name="items[{{ item_index }}][{{ field.key }}]" class="admin-input" value="{{ item[field.key]|default('') }}">{% endif %}
+                    </div>
+                {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+        </div>
+        <template data-global-repeater-template="{{ repeater.group }}">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4" data-global-repeater-item data-item-index="__INDEX__">
+                <input type="hidden" name="items[__INDEX__][group]" value="{{ repeater.group }}">
+                <div class="mb-3 flex justify-end gap-2"><button type="button" class="admin-button-secondary" data-move-global-item="up">↑ Up</button><button type="button" class="admin-button-secondary" data-move-global-item="down">↓ Down</button><button type="button" class="admin-button-danger" data-remove-global-item>Remove</button></div>
+                <div class="grid gap-4 md:grid-cols-2">
+                {% for field in repeater.fields %}<div><label class="admin-label">{{ field.label }}{% if field.required %} *{% endif %}</label>{% if field.kind == 'boolean' %}<input type="checkbox" name="items[__INDEX__][{{ field.key }}]" value="true" class="h-5 w-5 rounded border-slate-300">{% else %}<input name="items[__INDEX__][{{ field.key }}]" class="admin-input" value="">{% endif %}</div>{% endfor %}
+                </div>
+            </div>
+        </template>
+    </section>
+    {% endfor %}
+
+    <section class="admin-panel"><h3 class="admin-section-title">Publication</h3><label for="status" class="admin-label">Status</label><select id="status" name="status" class="admin-input max-w-sm">{% for value in ['draft', 'published', 'unpublished'] %}<option value="{{ value }}" {% if old('status', status) == value %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select><p class="admin-hint mt-2">Draft and unpublished documents are not returned by public APIs.</p></section>
+    <div class="flex flex-wrap gap-3"><button type="submit" class="admin-button-primary">Save changes</button><button type="submit" name="publication_action" value="draft" class="admin-button-secondary">Save as draft</button><button type="submit" name="publication_action" value="published" class="admin-button-primary">Publish</button><button type="submit" name="publication_action" value="unpublished" class="admin-button-secondary" data-confirm="Unpublish this global content?">Unpublish</button></div>
+</form>
+{% endblock %}

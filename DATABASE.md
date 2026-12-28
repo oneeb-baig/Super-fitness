@@ -1,161 +1,107 @@
 # Database
 
-## Status
+## Status and location
 
-Phase 2.1 and the Phase 2.2 admin/CMS schema review implement the initial SQLite schema and create-only migrations. The migrations are registered in `backend/src/app.rs` and watched by `backend/build.rs`. Tests run them against isolated in-memory SQLite databases with `refresh_database`.
+The local persistent SQLite database is:
 
-No production or persistent local database file has been created or migrated, and no existing data has been changed. The recovered migrations had not been applied to a persistent database; initial-schema corrections were made before that first persistent migration. Later applied schema changes must be added as new migration files rather than editing an applied migration.
+```text
+D:\Oneeb\Super Fitness\backend\storage\app\database.sqlite
+```
 
-## Approved direction
+It is configured through the gitignored `backend/.env` using `DB_CONNECTION=sqlite` and a SQLite URL with `mode=rwc`, WAL, normal synchronous mode, and a busy timeout. The file is separate from test databases and is gitignored. Seven forward migrations have been applied locally. Tests continue to use `sqlite::memory:`, one connection, and `refresh_database()`; they do not create or migrate the persistent file.
 
-- SQLite with WAL mode where appropriate for the persistent application database.
-- Persistent database storage outside temporary release directories.
-- Laravel Rust is the authoritative inventory and CMS data source.
-- Monetary values are stored as integer minor currency units, never floating-point major units.
-- Public API reads expose published content and public media only.
+SQLite is authoritative for inventory, CMS content, sessions, authentication, and future orders. Monetary values use integer minor currency units.
 
 ## Migrations
 
-- `backend/database/migrations/2026_01_01_000000_create_catalog_tables.rs`
-  - Creates `media_assets`, `categories`, `brands`, `conditions`, `products`, and `product_images` in dependency order.
-- `backend/database/migrations/2026_01_01_000001_create_content_tables.rs`
-  - Creates `pages`, `website_settings`, and `content_versions`.
-- `backend/database/migrations/2026_01_01_000002_create_users_table.rs`
-  - Creates administrator accounts with `is_admin` defaulting to `false`.
-- `backend/database/migrations/2026_01_01_000003_create_sessions_table.rs`
-  - Creates the framework session table using `laravel::session::table!`.
+- `2026_01_01_000000_create_catalog_tables.rs` — media, categories, brands, conditions, products, and product images; initial conditions.
+- `2026_01_01_000001_create_content_tables.rs` — legacy `pages`, `website_settings`, and `content_versions`.
+- `2026_01_01_000002_create_users_table.rs` — users with `is_admin` default `false`.
+- `2026_01_01_000003_create_sessions_table.rs` — framework session table.
+- `2026_01_01_000004_create_cms_content_tables.rs` — registered templates, ordered page sections, global content, page metadata, and version payloads.
+- `2026_01_01_000005_create_future_modules_tables.rs` — user role/account fields, roles/permissions join tables, orders, and order items. No records are seeded into these future-module tables.
+- `2026_01_01_000006_normalize_seeded_cms_content.rs` — guarded replacement of display-only mock totals in untouched seed rows.
+- `2026_01_01_000007_normalize_seeded_global_defaults.rs` — guarded preservation of the original disabled Subscribe/social preview defaults in untouched Header seed data.
 
-## Tables and relationships
+Applied migrations must not be edited or renamed. New schema changes require new forward migration files.
+
+## Catalog tables
 
 ### `media_assets`
 
-Stores secure media metadata rather than exposing storage paths through the public API.
+Stores `id`, `disk`, unique `path`, `visibility`, `mime_type`, nullable `public_url`, `size_bytes`, and timestamps. Public API queries include only `visibility = 'public'`. Disk and path are internal and excluded from public contracts. Private assets require the local disk and no public URL. Administrative deletion checks references and uses transactional/file-restoration safeguards.
 
-| Column | Type / constraint |
-| --- | --- |
-| `id` | Auto-incrementing primary key |
-| `disk` | Text, default `local`; internal only |
-| `path` | Unique text storage reference; internal only and skipped during model serialization |
-| `visibility` | `public` or `private`, default `private` |
-| `mime_type` | Text |
-| `public_url` | Nullable public URL |
-| `size_bytes` | Non-negative integer |
-| `created_at`, `updated_at` | Non-null timestamps with current-time defaults |
+### `categories`, `brands`, and `conditions`
 
-`MediaAsset` has many `ProductImage` records. Public catalog queries join only rows whose `visibility` is `public`. Disk and path values are never included in API contracts. Database checks restrict visibility to `public`/`private`, require non-negative sizes, and require private assets to use the local disk with no `public_url`.
-
-Administrative deletion checks product-image, category-image, and Open Graph references both before and inside a transaction. The stored object is moved to a same-disk trash path before transactional metadata deletion; a database failure triggers an attempted restore of the original path. Restoration and post-commit file cleanup errors are returned with a retry reference. Direct database deletion is not a substitute for these application safeguards.
-
-### `categories`
-
-| Column | Type / constraint |
-| --- | --- |
-| `id` | Primary key |
-| `name`, `slug` | Text; `slug` is unique and indexed |
-| `subtitle` | Nullable text |
-| `image_media_id` | Nullable foreign key to `media_assets.id`; CMS deletion is blocked while referenced |
-| `created_at`, `updated_at` | Non-null timestamps with current-time defaults |
-
-A category has many products. A category belongs optionally to its image media asset.
-
-### `brands`
-
-| Column | Type / constraint |
-| --- | --- |
-| `id` | Primary key |
-| `name`, `slug` | Text; `slug` is unique and indexed |
-| `created_at`, `updated_at` | Non-null timestamps with current-time defaults |
-
-A brand has many products.
-
-### `conditions`
-
-| Column | Type / constraint |
-| --- | --- |
-| `id` | Primary key |
-| `name`, `slug` | Text; `slug` is unique and indexed |
-| `sort_order` | Integer, default `0` |
-| `created_at`, `updated_at` | Non-null timestamps with current-time defaults |
-
-A condition has many products. The initial migration seeds `New`/`new`, `Demo`/`demo`, `Used`/`used`, and `As-is`/`as-is` with sort orders 1–4. Conditions remain CMS-managed; public filter validation checks the stored slugs so additional conditions work, while unknown values return `400`.
+- Categories store `name`, unique `slug`, optional `subtitle`, optional `image_media_id`, and timestamps. Listing counts are derived from published products, not copied from mock totals.
+- Brands store `name`, unique `slug`, and timestamps.
+- Conditions store `name`, unique `slug`, `sort_order`, and timestamps. Initial values are `new`, `demo`, `used`, and `as-is`; additional CMS-created conditions are valid public filters.
 
 ### `products`
 
-| Column | Type / constraint |
-| --- | --- |
-| `id` | Primary key |
-| `sku`, `slug` | Unique text |
-| `name` | Text |
-| `short_description`, `description` | Nullable text |
-| `category_id`, `brand_id`, `condition_id` | Foreign keys; deletion is restricted while products reference them |
-| `price_minor` | Nullable signed integer minor units; non-negative when present |
-| `currency` | Three ASCII letters, default `USD` |
-| `price_type` | `fixed` or `call_for_price`, default `fixed` |
-| `stock_quantity` | Non-negative integer, default `0` |
-| `stock_status` | `in_stock`, `low_stock`, or `out_of_stock` |
-| `availability` | `available` or `unavailable`, default `available` |
-| `featured` | Boolean, default `false` |
-| `specifications` | JSON object, default `{}`; initial contract maps string keys to string values |
-| `seo_title`, `seo_description` | Nullable SEO metadata |
-| `canonical_url` | Nullable canonical URL |
-| `og_title`, `og_description` | Nullable Open Graph metadata |
-| `og_image_media_id` | Nullable foreign key to `media_assets.id`; CMS deletion is blocked while referenced |
-| `status` | `draft`, `published`, or `unpublished`, default `draft` |
-| `published_at` | Nullable timestamp |
-| `created_at`, `updated_at` | Non-null timestamps with current-time defaults |
+Stores SKU, unique slug, name, optional descriptions, category/brand/condition foreign keys, nullable `price_minor`, currency, price type, stock quantity/status, availability, featured state, JSON specifications, SEO/Open Graph fields, optional Open Graph media, publication state/timestamp, and timestamps.
 
-A check constraint requires fixed-price products to have a numeric `price_minor` and Call-for-Price products to have a null `price_minor`.
-
-Indexes cover publication/featured state, category, brand, condition, price, and creation time. A product belongs to one category, brand, and condition, optionally belongs to an Open Graph media asset, and has many product images. Product-image position and primary-image changes are wrapped in database transactions.
-
-For the current USD contract, `price_minor / 100` is exposed as the frontend-compatible numeric `price`; `priceMinor` retains the exact integer value. Call-for-Price products return `price: null` and `priceMinor: null`.
+Checks require fixed-price products to have a numeric non-negative `price_minor` and Call-for-Price products to have a null price. Public product responses expose both major-unit `price` and exact `priceMinor`.
 
 ### `product_images`
 
-| Column | Type / constraint |
-| --- | --- |
-| `id` | Primary key |
-| `product_id` | Foreign key to `products.id`; deletion is restricted |
-| `media_asset_id` | Foreign key to `media_assets.id`; deletion is restricted |
-| `position` | Non-negative integer, default `0`; unique within a product |
-| `is_primary` | Boolean, default `false` |
-| `alt_text` | Nullable text |
-| `created_at`, `updated_at` | Non-null timestamps with current-time defaults |
+Stores product/media foreign keys, non-negative unique position within a product, primary-image flag, alt text, and timestamps. Public image queries exclude private media. Position and primary-image updates are transactional.
 
-Each image belongs to one product and one media asset. Public image queries exclude private media. The API returns image position, primary state, alt text, and a public URL/reference only.
+## CMS content tables
 
 ### `pages`
 
-Contains `id`, `title`, unique `slug`, nullable `body`, `status`, nullable `seo_title`, nullable `seo_description`, and timestamps. `status` uses the same `draft` / `published` / `unpublished` states as products. Only published pages are returned by the public page endpoint.
+Contains `id`, `title`, unique `slug`, nullable legacy `body`, `status`, SEO title/description, `template_id`, `schema_version`, `published_at`, and timestamps. Status is `draft`, `published`, or `unpublished`.
+
+Registered pages use `page_sections` as their canonical content. `body` is retained only for backward compatibility with legacy non-registered pages.
+
+### `page_templates`
+
+Stores `template_id` (unique), `name`, route `slug` (unique), JSON `supported_section_types`, JSON `content_schema`, `schema_version`, `status` (`active` or `disabled`), and timestamps. The initial registry contains `home` and `inventory`.
+
+### `page_sections`
+
+Stores `id`, `page_id`, `section_key`, `section_type`, non-negative `position`, `enabled`, JSON `content`, and timestamps. `(page_id, section_key)` is unique and `(page_id, position)` is indexed. Public API projections exclude disabled sections and order the remaining sections by position.
+
+Section content is validated against the registered field/repeater schema. It is not arbitrary HTML or raw Astro source.
+
+### `global_content`
+
+Stores singleton `content_key` (`header` or `footer`), JSON `document`, `status`, `schema_version`, `published_at`, and timestamps. Public APIs return only published documents. Header/Footer forms manage structured fields and repeated link groups rather than double-encoding nested JSON into `website_settings`.
 
 ### `website_settings`
 
-Contains `id`, unique `setting_key`, JSON `setting_value` (default `{}`), and timestamps. Settings are managed through the authenticated admin screen; no public settings endpoint is exposed in this increment.
+Retains the existing simple key/value settings model: unique `setting_key`, JSON `setting_value`, and timestamps. It is not used for nested global Header/Footer documents.
 
 ### `content_versions`
 
-Contains `id`, `content_type`, string `content_id`, positive integer `version`, and `created_at`. The composite content type/ID index supports later cache-invalidation work. This table does not expose or modify content by itself.
+Stores `id`, `content_type`, string `content_id`, positive `version`, nullable JSON `payload`, and `created_at`. Page and global-content updates write payload snapshots for future cache invalidation and audit work.
+
+## Authentication and future module foundations
+
+### `users`, `sessions`, and roles
+
+Users retain `is_admin` default `false` and now also have `role` (default `customer`) and `account_status` (default `active`). Existing login/logout/session authorization remains the security boundary. `roles`, `permissions`, `role_permissions`, and `user_roles` provide future role/permission structure without creating default administrator assignments.
+
+### `orders` and `order_items`
+
+`orders` provides customer/contact snapshots, fulfilment and shipping fields, notes, order/payment statuses, integer minor-unit subtotal/shipping/tax/total, currency, and timestamps. `order_items` provides order/product references plus historical SKU, product name, unit price, quantity, and line-total snapshots.
+
+These tables contain no fake orders, payment records, or customer accounts. Cart, checkout, order creation, and order management remain later phases.
+
+## Seeding and idempotency
+
+`backend/database/seeders/content.rs` imports the existing 11 mock products, nine brands, eight categories, four conditions, Homepage, Inventory, Header, and Footer. Existing `/images/...` references are preserved. Missing required mock fields receive deterministic values; public counts are derived from database records rather than copied from hardcoded totals.
+
+The initial import runs transactionally and writes a `cms_seed_version` marker. Later runs only register newly added templates and initialize their pages; they do not recreate existing sections or overwrite administrator edits. Running the seeder repeatedly does not create duplicates.
 
 ## Publication and privacy rules
 
-- Public product and page queries always include `status = 'published'`.
-- Draft and unpublished products/pages return no public listing or detail data; unknown detail slugs return `404`.
-- Private media is excluded by the media join, not merely hidden by the frontend.
-- Media disk names and storage paths are internal and skipped during model serialization.
-- Administrative fields and future private data must continue to use explicit public response contracts rather than serializing complete models.
-
-## Authentication and sessions
-
-### `users` and `sessions`
-
-`users` stores administrator account data: `id`, `name`, unique `email`, nullable `email_verified_at`, `is_admin` (default `false`), password hash, remember token, and non-null timestamps with current-time defaults. The `admin:create` command explicitly creates an administrator; ordinary new users do not receive that role automatically.
-
-`sessions` is created by the framework's `laravel::session::table!` migration. Tests use the memory session driver, while the persistent runtime configuration remains a later deployment task.
-
-## Deferred tables
-
-Carts, cart items, orders, order items, enquiries/leads, newsletter subscribers, CSV import batches, and administrative audit tables are intentionally not created in the current increment. They belong to their separately approved phases. Users and sessions are already implemented as described above.
+- Public product, page, and global-content queries require `status = 'published'`.
+- Draft/unpublished records and disabled sections are not exposed publicly.
+- Private media is excluded by database joins and by the media-serving route; anonymous private requests return `404`.
+- Public responses use explicit contracts and never expose disk names, storage paths, session secrets, or administrative data.
 
 ## Verification
 
-Migration tests use isolated in-memory SQLite databases with `sqlite::memory:`, one connection, and `refresh_database()`. Final verification passed formatting, locked compilation, Clippy with warnings denied, and all 30 Rust tests (16 admin, 10 catalog, 4 foundation). Product/page `created_at` and `updated_at` values are exposed as `createdAt`/`updatedAt`. No persistent database or production migration was created or run. See `DEVELOPMENT_LOG.md` and `PROJECT_STATUS.md` for the final command results.
+The current suite passes formatting, locked compilation, strict Clippy, and 42 Rust tests (16 admin, 10 catalog, 12 CMS, 4 foundation). CMS tests cover registration, creation/editing, typed schemas, ordering, visibility, draft protection, global updates, idempotent seeding, permissions through existing admin middleware, and nested old-input preservation. See `PROJECT_STATUS.md` and `DEVELOPMENT_LOG.md` for command results and remaining work.

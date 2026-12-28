@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Homepage admin login and CMS URL validation
+
+- Added a homepage-only admin-login icon with local backend and same-origin production URL handling, plus a `PUBLIC_ADMIN_URL` override.
+- Bare CMS domains are now normalized to HTTPS; unsafe schemes and malformed authorities remain rejected.
+- Section validation now renders field-specific inline errors and red highlights instead of only a generic banner.
+- Added regression coverage for both behaviors. Final verification passed 42 Rust tests and all frontend checks/build/audit commands.
+
+### Persistent CMS content and Astro/backend integration
+
+- Added SQLite migrations for registered page templates, ordered typed sections, draft/published states, content-version payloads, global Header/Footer documents, and future role/order structures. Applied seven migrations to the gitignored local persistent database; tests remain isolated in memory.
+- Added the reusable page registry, Homepage and Inventory schemas, section-based CMS editing, ordering, visibility, SEO, draft/publish/unpublish workflows, validation, and safe old-input handling.
+- Added dedicated Header/Footer management and the requested CMS sidebar. Homepage is under Pages; Orders and Users are read-only foundations without fake functionality.
+- Added idempotent seeding for the existing 11 products, categories, brands, conditions, Homepage, Inventory, Header, and Footer without overwriting administrator edits.
+- Added published-only public page and global-content APIs, including `/api/v1/pages`, `/api/v1/pages/{slug}`, `/api/v1/pages/home`, `/api/v1/global/{key}`, `/api/v1/header`, and `/api/v1/footer`.
+- Connected the existing Astro SSR services to real catalog and CMS content. Mock data is now only a network-failure fallback; valid empty/missing/unpublished responses do not reveal stale mock content.
+- Verified all backend commands and 42 Rust tests (16 admin, 10 catalog, 12 CMS, 4 foundation). Astro checks passed across 24 files with zero errors/warnings/hints; production SSR build, `npm ls`, admin JavaScript syntax, and `npm audit` passed with zero vulnerabilities.
+- Live SSR smoke checks returned `200` for `/` and `/inventory` with real database content. Browser-level CMS testing, durable login throttling, production cache invalidation, and production media/Nginx verification remain pending. No commit, push, dependency upgrade, production migration, or deployment was performed.
+
 ### Phase 2.2 admin/CMS completion
 
 - Secured administrator defaults, login/authorization, session renewal, and CSRF behavior; added admin authentication and failure-path regression tests.

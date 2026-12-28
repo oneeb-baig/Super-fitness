@@ -1,0 +1,13 @@
+{% extends "layouts.admin" %}
+{% block title %}Orders{% endblock %}
+{% block heading %}Orders{% endblock %}
+{% block content %}
+<div class="mb-6"><p class="eyebrow">Future checkout foundation</p><h2 class="text-2xl font-black tracking-tight">Orders</h2><p class="mt-1 text-sm text-slate-600">This read-only list will contain real order requests after cart and checkout are implemented. No sample orders or payment actions are created.</p></div>
+<section class="admin-panel">
+    {% if orders|length > 0 %}
+    <div class="overflow-x-auto"><table class="admin-table"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Payment</th><th>Total (minor units)</th><th>Created</th></tr></thead><tbody class="divide-y divide-slate-100">{% for order in orders %}<tr><td><code>{{ order.order_number }}</code></td><td>{{ order.customer_name }}<br><span class="text-xs text-slate-500">{{ order.email }}</span></td><td>{{ order.status|replace('_', ' ')|title }}</td><td>{{ order.payment_status|replace('_', ' ')|title }}</td><td>{{ order.total_minor }}</td><td>{{ order.created_at }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}
+    <div class="py-12 text-center"><h3 class="font-bold">No orders yet</h3><p class="mt-2 text-sm text-slate-500">The orders and order_items tables are ready for historical SKU, name, price, quantity, subtotal, and total snapshots.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

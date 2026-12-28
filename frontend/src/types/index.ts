@@ -1,6 +1,6 @@
-export type ProductCondition = 'new' | 'used' | 'demo' | 'as-is';
+export type ProductCondition = string;
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
-export type Currency = 'USD';
+export type Currency = string;
 
 export type ProductSort =
   | 'featured'
@@ -41,6 +41,16 @@ export interface Product {
   featured: boolean;
   createdAt: string;
   stockStatus: StockStatus;
+  sku?: string;
+  priceMinor?: number | null;
+  priceType?: 'fixed' | 'call_for_price';
+  stockQuantity?: number;
+  availability?: 'available' | 'unavailable';
+  images?: ProductImageResponse[];
+  specifications?: Record<string, string>;
+  seo?: SeoResponse;
+  updatedAt?: string;
+  publishedAt?: string;
 }
 
 export interface ProductImageResponse {
@@ -113,14 +123,42 @@ export interface Condition {
   slug: string;
 }
 
+export interface PageSectionResponse {
+  id: string;
+  key: string;
+  sectionType: string;
+  position: number;
+  enabled: boolean;
+  content: Record<string, unknown>;
+}
+
 export interface PageResponse {
   id: string;
   title: string;
   slug: string;
   body?: string;
+  templateId: string;
+  templateSlug: string;
+  schemaVersion: number;
+  sections: PageSectionResponse[];
   seo: SeoResponse;
+  publishedAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface GlobalContentResponse {
+  key: string;
+  document: Record<string, unknown>;
+  schemaVersion: number;
+  publishedAt?: string;
+  updatedAt: string;
+}
+
+export interface CatalogPage {
+  products: Product[];
+  meta: PaginationMeta;
+  filters: CatalogFacets;
 }
 
 export interface ProductQuery {
@@ -131,6 +169,9 @@ export interface ProductQuery {
   priceRanges?: PriceRange[];
   sort?: ProductSort;
   limit?: number;
+  page?: number;
+  perPage?: number;
+  availability?: 'available' | 'unavailable';
 }
 
 export interface CartItem {

@@ -1,6 +1,7 @@
 import type {
   Brand,
   Category,
+  Condition,
   PriceRange,
   ProductCondition,
   ProductSort,
@@ -40,14 +41,18 @@ export const parseCatalogQuery = (
   params: URLSearchParams,
   categories: Category[],
   brands: Brand[],
+  conditions?: Condition[],
 ): CatalogQueryState => {
   const rawCategories = params.getAll('category').filter((value) => value.length > 0);
   const rawBrands = params.getAll('brand').filter((value) => value.length > 0);
   const selectedCategories = [...new Set(rawCategories.flatMap((value) => expandCategory(value, categories)))];
   const selectedBrands = [...new Set(rawBrands.flatMap((value) => expandBrand(value, brands)))];
-  const selectedConditions = conditionOptions
-    .map((option) => option.value)
-    .filter((condition) => params.getAll('condition').includes(condition));
+  const availableConditions = conditions
+    ? conditions.map((condition) => condition.slug)
+    : conditionOptions.map((option) => option.value);
+  const selectedConditions = availableConditions.filter((condition) =>
+    params.getAll('condition').includes(condition),
+  );
   const selectedPriceRanges = priceOptions
     .map((option) => option.value)
     .filter((range) => params.getAll('price').includes(range));

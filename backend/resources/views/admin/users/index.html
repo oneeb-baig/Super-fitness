@@ -1,0 +1,10 @@
+{% extends "layouts.admin" %}
+{% block title %}Users{% endblock %}
+{% block heading %}Users{% endblock %}
+{% block content %}
+<div class="mb-6"><p class="eyebrow">Account foundation</p><h2 class="text-2xl font-black tracking-tight">Users</h2><p class="mt-1 text-sm text-slate-600">Existing accounts are shown read-only. Login, logout, sessions, and administrator authorization continue to use the current authentication implementation.</p></div>
+<section class="admin-panel">
+    <div class="overflow-x-auto"><table class="admin-table"><thead><tr><th>User</th><th>Email</th><th>Role</th><th>Account status</th><th>Administrator</th><th>Created</th></tr></thead><tbody class="divide-y divide-slate-100">{% for user in users %}<tr><td>{{ user.name }}<br><span class="text-xs text-slate-500">ID {{ user.id }}</span></td><td>{{ user.email }}</td><td>{{ user.role|title }}</td><td>{{ user.account_status|replace('_', ' ')|title }}</td><td>{{ 'Yes' if user.is_admin else 'No' }}</td><td>{{ user.created_at }}</td></tr>{% else %}<tr><td colspan="6" class="px-5 py-10 text-center text-sm text-slate-500">No user accounts found.</td></tr>{% endfor %}</tbody></table></div>
+    <p class="admin-hint mt-4">Roles, permissions, customer profiles, and account-status management are schema foundations only. New users never receive administrator privileges by default.</p>
+</section>
+{% endblock %}

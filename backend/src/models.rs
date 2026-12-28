@@ -147,6 +147,11 @@ pub struct Page {
     pub status: String,
     pub seo_title: Option<String>,
     pub seo_description: Option<String>,
+    #[default]
+    pub template_id: String,
+    #[default]
+    pub schema_version: i64,
+    pub published_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -168,6 +173,7 @@ pub struct ContentVersion {
     pub content_id: String,
     #[default]
     pub version: i64,
+    pub payload: Option<String>,
     pub created_at: Timestamp,
 }
 
@@ -181,6 +187,10 @@ pub struct User {
     pub email_verified_at: Option<Timestamp>,
     #[default]
     pub is_admin: bool,
+    #[default]
+    pub role: String,
+    #[default]
+    pub account_status: String,
     #[serde(skip)]
     pub password: PasswordHash,
     #[serde(skip)]

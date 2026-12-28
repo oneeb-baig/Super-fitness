@@ -27,7 +27,7 @@ pub async fn index() -> laravel::Result<View> {
 
     Ok(view(
         "admin.categories.conditions.index",
-        data! { page => "categories", conditions },
+        data! { page => "conditions", conditions },
     ))
 }
 
@@ -102,7 +102,7 @@ pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
 fn condition_form(condition: Option<Condition>) -> laravel::Result<View> {
     Ok(view(
         "admin.categories.conditions.form",
-        data! { page => "categories", condition },
+        data! { page => "conditions", condition },
     ))
 }
 

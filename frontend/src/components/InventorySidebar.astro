@@ -2,7 +2,7 @@
 import FilterForm from './FilterForm.astro';
 import HiddenFilters from './HiddenFilters.astro';
 import { allFloorStockCount } from '../data/filterOptions';
-import type { PriceRange, ProductCondition, ProductSort } from '../types';
+import type { Brand, CatalogFacets, Category, Condition, PriceRange, ProductCondition, ProductSort } from '../types';
 
 interface Props {
   idPrefix: string;
@@ -14,6 +14,11 @@ interface Props {
   selectedConditions: ProductCondition[];
   selectedPriceRanges: PriceRange[];
   action?: string;
+  categories?: Category[];
+  brands?: Brand[];
+  conditions?: Condition[];
+  facets?: CatalogFacets;
+  totalCount?: number;
 }
 
 const {
@@ -26,8 +31,14 @@ const {
   selectedConditions,
   selectedPriceRanges,
   action = '/inventory',
+  categories,
+  brands,
+  conditions,
+  facets,
+  totalCount,
 } = Astro.props;
 const filterFormId = `${idPrefix}-filters`;
+const floorCount = totalCount ?? allFloorStockCount;
 ---
 
 <aside class="catalog-sidebar" aria-label="Inventory filters" data-catalog-region="sidebar">
@@ -67,12 +78,17 @@ const filterFormId = `${idPrefix}-filters`;
     variant="sidebar"
     includeCategories={true}
     action={action}
+    categories={categories}
+    brands={brands}
+    conditions={conditions}
+    facets={facets}
+    totalCount={totalCount}
   />
 
-  <div class="sidebar-floor-stat"><span aria-hidden="true"></span>{allFloorStockCount} items on floor</div>
+  <div class="sidebar-floor-stat"><span aria-hidden="true"></span>{floorCount} items on floor</div>
   <div class="sidebar-warehouse">
     <h2>Warehouse floor</h2>
-    <p>170,000 sq. ft. Showroom — {allFloorStockCount} active listings</p>
+    <p>170,000 sq. ft. Showroom — {floorCount} active listings</p>
   </div>
   <div class="sidebar-actions">
     <a class="sidebar-reset" href={resetUrl} data-catalog-link>× Reset Filters</a>

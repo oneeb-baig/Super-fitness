@@ -4,9 +4,10 @@ use axum::extract::Query as AxumQuery;
 use laravel::prelude::*;
 
 use crate::catalog::{self, CatalogQuery};
+use crate::cms::api as cms_api;
 use crate::contracts::{
-    BrandResponse, CatalogListResponse, CategoryResponse, ConditionResponse, PageResponse,
-    ProductResponse,
+    BrandResponse, CatalogListResponse, CategoryResponse, ConditionResponse, GlobalContentResponse,
+    PageResponse, ProductResponse,
 };
 
 pub fn routes(route: &mut Router) {
@@ -16,7 +17,12 @@ pub fn routes(route: &mut Router) {
     route.get("/v1/categories", categories);
     route.get("/v1/brands", brands);
     route.get("/v1/conditions", conditions);
+    route.get("/v1/pages", pages);
+    route.get("/v1/pages/home", home_page);
     route.get("/v1/pages/{slug}", page);
+    route.get("/v1/global/{key}", global_content);
+    route.get("/v1/header", header);
+    route.get("/v1/footer", footer);
 }
 
 async fn version() -> Json<BTreeMap<&'static str, &'static str>> {
@@ -51,7 +57,33 @@ async fn conditions() -> laravel::Result<Json<Vec<ConditionResponse>>> {
     Ok(Json(catalog::list_conditions().await?))
 }
 
-async fn page(Params(slug): Params<String>) -> laravel::Result<Json<PageResponse>> {
-    let page = catalog::get_page(&slug).await?.or_abort(404)?;
+async fn pages() -> laravel::Result<Json<Vec<PageResponse>>> {
+    Ok(Json(cms_api::list_pages().await?))
+}
+
+async fn home_page() -> laravel::Result<Json<PageResponse>> {
+    let page = cms_api::get_page("home").await?.or_abort(404)?;
     Ok(Json(page))
+}
+
+async fn page(Params(slug): Params<String>) -> laravel::Result<Json<PageResponse>> {
+    let page = cms_api::get_page(&slug).await?.or_abort(404)?;
+    Ok(Json(page))
+}
+
+async fn global_content(
+    Params(key): Params<String>,
+) -> laravel::Result<Json<GlobalContentResponse>> {
+    let content = cms_api::get_global(&key).await?.or_abort(404)?;
+    Ok(Json(content))
+}
+
+async fn header() -> laravel::Result<Json<GlobalContentResponse>> {
+    let content = cms_api::get_global("header").await?.or_abort(404)?;
+    Ok(Json(content))
+}
+
+async fn footer() -> laravel::Result<Json<GlobalContentResponse>> {
+    let content = cms_api::get_global("footer").await?.or_abort(404)?;
+    Ok(Json(content))
 }

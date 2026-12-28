@@ -1,117 +1,101 @@
 ---
+import { cmsBoolean, cmsItems, cmsText, type CmsRecord } from '../utils/cms';
+
 interface Props {
   variant?: 'compact' | 'homepage' | 'inventory';
+  content?: Record<string, unknown>;
+  contentMissing?: boolean;
 }
 
-const { variant = 'compact' } = Astro.props;
-const phone = '+13362138397';
+const { variant = 'compact', content, contentMissing = false } = Astro.props;
+const hasDocument = content !== undefined;
+const text = (key: string, fallback = '') => cmsText(content, key, fallback);
+const enabled = (key: string, fallback = true) => contentMissing ? false : cmsBoolean(content, key, fallback);
+const defaultAddress = variant === 'compact' ? '908 Sandy Cross Rd, Burlington, NC 27215' : '908 Sandy Cross Rd, Burlington, NC 27217';
+const phone = text('contact_phone', '+13362138397');
+const address = text('contact_address', defaultAddress);
+const hours = text('contact_hours', 'Mon-Fri 9am-5pm\nSat by appointment\nSun closed');
+const description = text('description');
+const logoSrc = text('logo_src', '/images/logo-full.webp');
+const logoAlt = text('logo_alt', 'Super Fitness New and Used Gym Equipment');
+const logoVisible = enabled('logo_visible');
+const showContact = enabled('show_contact');
+const showNavigation = enabled('show_navigation');
+const showSocial = enabled('show_social');
+const copyright = text('copyright');
+const defaultLinks: CmsRecord[] = [
+  { column: 'Shop', label: 'Shop Equipment', url: '/inventory' },
+  { column: 'Shop', label: 'Sell Equipment', url: '/#sell' },
+  { column: 'Sales', label: 'Bryce 336-213-8397', url: 'tel:+13362138397' },
+  { column: 'Sales', label: 'Steven 336-516-9650', url: 'tel:+13365169650' },
+];
+const navigationLinks = hasDocument ? cmsItems(content, 'navigation_links') : defaultLinks;
+const linksFor = (column: string) => navigationLinks.filter((item) => item.column === column);
+const shopLinks = linksFor('Shop');
+const salesLinks = linksFor('Sales');
+const columns = [...new Set(navigationLinks.map((item) => typeof item.column === 'string' ? item.column : '').filter(Boolean))];
+const otherColumns = columns.filter((column) => column !== 'Shop' && column !== 'Sales');
+const socialLinks = hasDocument ? cmsItems(content, 'social_links') : [];
+const legalLinks = hasDocument ? cmsItems(content, 'legal_links') : [];
+const privacyUrl = text('privacy_policy_url');
+const termsUrl = text('terms_url');
+const itemText = (item: CmsRecord, key: string) => typeof item[key] === 'string' ? item[key] as string : '';
+const addressParts = address.split('\n');
+const hourParts = hours.split('\n');
 ---
 
-{variant !== 'compact' && (
+{!contentMissing && variant !== 'compact' && (
   <footer id="contact" class:list={['home-footer', variant === 'inventory' && 'inventory-footer']}>
-    {variant === 'inventory' && (
-      <div class="container-sf inventory-compact-content">
-        <div class="inventory-compact-intro">
-          <p class="eyebrow">Talk to Bryce</p>
-          <a class="btn btn-red" href={`tel:${phone}`}>Call 336-213-8397</a>
-          <p>Sales Floor Support · Mon-Fri 9-5</p>
-          <img class="footer-logo" src="/images/logo-full.webp" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" loading="lazy" />
-        </div>
-        <div>
-          <h2 class="footer-title font-display">Showroom</h2>
-          <address>908 Sandy Cross Rd,<br />Burlington, NC 27217<br />Mon-Fri 9-5 · Sat by appointment · Sun closed</address>
-        </div>
-        <div>
-          <h2 class="footer-title font-display">Direct sales</h2>
-          <p><a href={`tel:${phone}`}>Bryce 336-213-8397</a><br /><a href="tel:+13365169650">Steven 336-516-9650</a></p>
-          <p>Shop today · Sell to us · Delivery</p>
-        </div>
-        <div>
-          <h2 class="footer-title font-display">New arrivals by email</h2>
-          <form class="inventory-newsletter" aria-label="Email signup preview">
-            <fieldset disabled>
-              <label class="sr-only" for="inventory-newsletter-email">Email address</label>
-              <input id="inventory-newsletter-email" type="email" placeholder="Email address" />
-              <button class="btn btn-yellow" type="button">Subscribe</button>
-            </fieldset>
-          </form>
-        </div>
+    {variant === 'inventory' && <div class="container-sf inventory-compact-content">
+      <div class="inventory-compact-intro">
+        <p class="eyebrow">Talk to Bryce</p>
+        {showContact && <a class="btn btn-red" href={`tel:${phone}`}>Call {phone.replace('+1', '')}</a>}
+        <p>Sales Floor Support · Mon-Fri 9-5</p>
+        {logoVisible && <img class="footer-logo" src={logoSrc} alt={logoAlt} width="299" height="99" loading="lazy" />}
       </div>
-    )}
+      {showContact && <div><h2 class="footer-title font-display">Showroom</h2><address>{addressParts.map((part, index) => <>{part}{index < addressParts.length - 1 && <br />}</>)}<br />{hourParts.join(' · ')}</address></div>}
+      {showNavigation && <div><h2 class="footer-title font-display">Direct sales</h2><p>{salesLinks.map((link, index) => <>{index > 0 && <br />}<a href={itemText(link, 'url')}>{itemText(link, 'label')}</a></>)}</p><p>Shop today · Sell to us · Delivery</p></div>}
+      <div><h2 class="footer-title font-display">New arrivals by email</h2><form class="inventory-newsletter" aria-label="Email signup preview"><fieldset disabled><label class="sr-only" for="inventory-newsletter-email">Email address</label><input id="inventory-newsletter-email" type="email" placeholder="Email address" /><button class="btn btn-yellow" type="button">Subscribe</button></fieldset></form></div>
+    </div>}
 
     <div class:list={['container-sf', 'home-footer-grid', variant === 'inventory' && 'inventory-footer-desktop-grid']}>
       <div class="home-footer-company">
-        <img class="home-footer-logo" src="/images/logo-full.webp" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" loading="lazy" />
-        <address>908 Sandy Cross Rd,<br />Burlington, NC 27217</address>
+        {logoVisible && <img class="home-footer-logo" src={logoSrc} alt={logoAlt} width="299" height="99" loading="lazy" />}
+        {showContact && <address>{addressParts.map((part, index) => <>{part}{index < addressParts.length - 1 && <br />}</>)}</address>}
+        {hasDocument && description && <p>{description}</p>}
       </div>
-      <div>
-        <h2>Store hours</h2>
-        <p>Mon-Fri 9am-5pm<br />Sat by appointment<br />Sun closed</p>
-      </div>
-      <div>
-        <h2>Sales</h2>
-        <p><a href={`tel:${phone}`}>Bryce 336-213-8397</a><br /><a href="tel:+13365169650">Steven 336-516-9650</a></p>
-        <p class="home-footer-sales-links"><a href="/inventory">Shop Equipment</a><br /><a href="/#sell">Sell Equipment</a></p>
-      </div>
-      <div>
-        <h2>Newsletter</h2>
-        <form class="home-newsletter" aria-label="Email signup preview">
-          <fieldset disabled>
-            <label class="sr-only" for="home-newsletter-email">Email address</label>
-            <input id="home-newsletter-email" type="email" placeholder="Your email" />
-            <button class="home-btn home-btn-yellow" type="button">Subscribe</button>
-          </fieldset>
-        </form>
-      </div>
+      {showContact && <div><h2>Store hours</h2><p>{hourParts.map((part, index) => <>{part}{index < hourParts.length - 1 && <br />}</>)}</p></div>}
+      {showNavigation && <div><h2>Sales</h2><p>{salesLinks.map((link, index) => <>{index > 0 && <br />}<a href={itemText(link, 'url')}>{itemText(link, 'label')}</a></>)}</p><p class="home-footer-sales-links">{shopLinks.map((link, index) => <>{index > 0 && <br />}<a href={itemText(link, 'url')}>{itemText(link, 'label')}</a></>)}</p></div>}
+      <div><h2>Newsletter</h2><form class="home-newsletter" aria-label="Email signup preview"><fieldset disabled><label class="sr-only" for="home-newsletter-email">Email address</label><input id="home-newsletter-email" type="email" placeholder="Your email" /><button class="home-btn home-btn-yellow" type="button">Subscribe</button></fieldset></form></div>
     </div>
 
-    {variant === 'homepage' && (
-      <div class="container-sf home-footer-mobile-grid">
-        <div class="home-footer-company">
-          <img class="home-footer-logo" src="/images/logo-full.webp" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" loading="lazy" />
-          <address>908 Sandy Cross Rd,<br />Burlington, NC 27217</address>
-        </div>
-        <div>
-          <h2>Showroom</h2>
-          <address>908 Sandy Cross Rd,<br />Burlington, NC 27217<br />Mon-Fri 9-5 · Sat by appointment · Sun closed</address>
-        </div>
-        <div>
-          <h2>Direct sales</h2>
-          <p><a href={`tel:${phone}`}>Bryce 336-213-8397</a><br /><a href="tel:+13365169650">Steven 336-516-9650</a></p>
-          <p>Shop today · Sell to us · Delivery</p>
-        </div>
-        <div>
-          <h2>New arrivals by email</h2>
-          <form class="home-newsletter" aria-label="Email signup preview">
-            <fieldset disabled>
-              <label class="sr-only" for="home-mobile-newsletter-email">Email address</label>
-              <input id="home-mobile-newsletter-email" type="email" placeholder="Email address" />
-              <button class="home-btn home-btn-yellow" type="button">Subscribe</button>
-            </fieldset>
-          </form>
-        </div>
-      </div>
-    )}
+    {showNavigation && otherColumns.length > 0 && <div class="container-sf home-footer-cms-columns">{otherColumns.map((column) => <div><h2>{column}</h2><p>{linksFor(column).map((link, index) => <>{index > 0 && <br />}<a href={itemText(link, 'url')}>{itemText(link, 'label')}</a></>)}</p></div>)}</div>}
+
+    {variant === 'homepage' && <div class="container-sf home-footer-mobile-grid">
+      <div class="home-footer-company">{logoVisible && <img class="home-footer-logo" src={logoSrc} alt={logoAlt} width="299" height="99" loading="lazy" />}{showContact && <address>{addressParts.map((part, index) => <>{part}{index < addressParts.length - 1 && <br />}</>)}</address>}</div>
+      {showContact && <div><h2>Showroom</h2><address>{addressParts.map((part, index) => <>{part}{index < addressParts.length - 1 && <br />}</>)}<br />{hourParts.join(' · ')}</address></div>}
+      {showNavigation && <div><h2>Direct sales</h2><p>{salesLinks.map((link) => <a href={itemText(link, 'url')}>{itemText(link, 'label')}</a>)}</p><p>Shop today · Sell to us · Delivery</p></div>}
+      <div><h2>New arrivals by email</h2><form class="home-newsletter" aria-label="Email signup preview"><fieldset disabled><label class="sr-only" for="home-mobile-newsletter-email">Email address</label><input id="home-mobile-newsletter-email" type="email" placeholder="Your email" /><button class="home-btn home-btn-yellow" type="button">Subscribe</button></fieldset></form></div>
+    </div>}
+
+    {(hasDocument && (copyright || legalLinks.length > 0 || privacyUrl || termsUrl || (showSocial && socialLinks.length > 0))) && <div class="container-sf footer-bottom">
+      {copyright && <span>© {copyright}</span>}
+      {showSocial && socialLinks.map((link) => <a href={itemText(link, 'url')}>{itemText(link, 'label')}</a>)}
+      {legalLinks.map((link) => <a href={itemText(link, 'url')}>{itemText(link, 'label')}</a>)}
+      {privacyUrl && <a href={privacyUrl}>Privacy Policy</a>}
+      {termsUrl && <a href={termsUrl}>Terms and Conditions</a>}
+    </div>}
   </footer>
 )}
 
-{variant === 'compact' && (
+{!contentMissing && variant === 'compact' && (
   <footer id="contact" class="site-footer">
     <div class="container-sf footer-grid">
-      <div>
-        <p class="eyebrow">Talk to Bryce</p>
-        <a class="btn btn-red" href={`tel:${phone}`}>Call 336-213-8397</a>
-        <p>Sales Floor Support · Mon-Fri 9-5</p>
-        <img class="footer-logo" src="/images/logo-full.webp" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" loading="lazy" />
-      </div>
-      <div><h2 class="footer-title font-display">Showroom</h2><address>908 Sandy Cross Rd,<br />Burlington, NC 27215<br />Mon-Fri 9-5 · Sat by appointment · Sun closed</address></div>
-      <div><h2 class="footer-title font-display">Direct sales</h2><p><a href={`tel:${phone}`}>Bryce 336-213-8397</a><br /><a href="tel:+13365169650">Steven 336-516-9650</a></p><p>Shop today · Sell to us · Delivery</p></div>
-      <div>
-        <h2 class="footer-title font-display">New arrivals by email</h2>
-        <div class="footer-signup-preview" role="group" aria-label="Email signup preview"><span>Email address</span><span class="btn btn-yellow" aria-disabled="true" title="Email signup will be connected in Phase 4">Subscribe</span></div>
-        <p class="preview-note">Email signup will be connected with the approved customer forms in Phase 4.</p>
-      </div>
+      <div><p class="eyebrow">Talk to Bryce</p>{showContact && <a class="btn btn-red" href={`tel:${phone}`}>Call {phone.replace('+1', '')}</a>}<p>Sales Floor Support · Mon-Fri 9-5</p>{logoVisible && <img class="footer-logo" src={logoSrc} alt={logoAlt} width="299" height="99" loading="lazy" />}</div>
+      {showContact && <div><h2 class="footer-title font-display">Showroom</h2><address>{addressParts.map((part, index) => <>{part}{index < addressParts.length - 1 && <br />}</>)}<br />{hourParts.join(' · ')}</address></div>}
+      {showNavigation && <div><h2 class="footer-title font-display">Direct sales</h2><p>{salesLinks.map((link, index) => <>{index > 0 && <br />}<a href={itemText(link, 'url')}>{itemText(link, 'label')}</a></>)}</p><p>Shop today · Sell to us · Delivery</p></div>}
+      <div><h2 class="footer-title font-display">New arrivals by email</h2><div class="footer-signup-preview" role="group" aria-label="Email signup preview"><span>Email address</span><span class="btn btn-yellow" aria-disabled="true" title="Email signup will be connected in Phase 4">Subscribe</span></div><p class="preview-note">Email signup will be connected with the approved customer forms in Phase 4.</p></div>
     </div>
-    <div class="container-sf footer-bottom">Frontend design preview · Temporary catalog data</div>
+    <div class="container-sf footer-bottom">{hasDocument ? <>{copyright && <span>© {copyright}</span>}{legalLinks.map((link) => <a href={itemText(link, 'url')}>{itemText(link, 'label')}</a>)}{privacyUrl && <a href={privacyUrl}>Privacy Policy</a>}{termsUrl && <a href={termsUrl}>Terms and Conditions</a>}</> : 'Frontend design preview · Temporary catalog data'}</div>
   </footer>
 )}

@@ -2,12 +2,12 @@
 import HiddenFilters from './HiddenFilters.astro';
 import {
   allFloorStockCount,
-  conditionOptions,
+  conditionOptions as staticConditionOptions,
   priceOptions,
   sidebarBrandOptions,
   sidebarCategoryOptions,
 } from '../data/filterOptions';
-import type { PriceRange, ProductCondition, ProductSort } from '../types';
+import type { Brand, CatalogFacets, Category, Condition, PriceRange, ProductCondition, ProductSort } from '../types';
 
 interface Props {
   idPrefix: string;
@@ -20,6 +20,11 @@ interface Props {
   variant?: 'sidebar' | 'sheet';
   includeCategories?: boolean;
   action?: string;
+  categories?: Category[];
+  brands?: Brand[];
+  conditions?: Condition[];
+  facets?: CatalogFacets;
+  totalCount?: number;
 }
 
 const {
@@ -33,12 +38,31 @@ const {
   variant = 'sidebar',
   includeCategories = true,
   action = '/inventory',
+  categories,
+  brands,
+  conditions,
+  facets,
+  totalCount,
 } = Astro.props;
 
 const categoryIsSelected = (value: string, slugs: string[]): boolean =>
   selectedCategories.includes(value) || slugs.every((slug) => selectedCategories.includes(slug));
 const brandIsSelected = (value: string, slugs: string[]): boolean =>
   selectedBrands.includes(value) || slugs.every((slug) => selectedBrands.includes(slug));
+const facetCount = (group: 'categories' | 'brands' | 'conditions' | 'prices' | 'availability', value: string): number =>
+  facets?.[group].find((option) => option.value === value)?.count ?? 0;
+const groupedCount = (group: 'categories' | 'brands', slugs: string[]): number =>
+  slugs.reduce((total, slug) => total + facetCount(group, slug), 0);
+const conditionList = conditions && facets
+  ? conditions.map((condition) => ({ value: condition.slug, label: condition.name, count: facetCount('conditions', condition.slug) }))
+  : staticConditionOptions.map((option) => ({ ...option, count: facets ? facetCount('conditions', option.value) : option.count }));
+const categoryList = categories && facets
+  ? categories.map((category) => ({ label: category.name, value: category.slug, slugs: [category.slug], count: category.listingCount }))
+  : undefined;
+const brandList = brands && facets
+  ? brands.map((brand) => ({ label: brand.name, value: brand.slug, slugs: [brand.slug], count: 0 }))
+  : undefined;
+const floorCount = totalCount ?? allFloorStockCount;
 ---
 
 <form
@@ -66,9 +90,9 @@ const brandIsSelected = (value: string, slugs: string[]): boolean =>
           <input type="checkbox" name="category" value="" checked={selectedCategories.length === 0} />
           <span class="sidebar-check" aria-hidden="true"></span>
           <span class="sidebar-option-label">All Floor Stock</span>
-          <span class="sidebar-option-count">{allFloorStockCount}</span>
+          <span class="sidebar-option-count">{floorCount}</span>
         </label>
-        {sidebarCategoryOptions.map((option) => (
+        {(categoryList ?? sidebarCategoryOptions).map((option) => (
           <label class="sidebar-category-option">
             <input
               type="checkbox"
@@ -78,7 +102,7 @@ const brandIsSelected = (value: string, slugs: string[]): boolean =>
             />
             <span class="sidebar-check" aria-hidden="true"></span>
             <span class="sidebar-option-label">{option.label}</span>
-            <span class="sidebar-option-count">{option.count}</span>
+            <span class="sidebar-option-count">{facets ? groupedCount('categories', option.slugs) : option.count}</span>
           </label>
         ))}
       </div>
@@ -88,7 +112,7 @@ const brandIsSelected = (value: string, slugs: string[]): boolean =>
   <fieldset class="filter-group">
     <legend>Condition</legend>
     <div class="sidebar-check-list">
-      {conditionOptions.map((option) => (
+      {conditionList.map((option) => (
         <label class="sidebar-check-option">
           <input
             type="checkbox"
@@ -115,7 +139,7 @@ const brandIsSelected = (value: string, slugs: string[]): boolean =>
             checked={selectedPriceRanges.includes(option.value)}
           />
           <span class="sidebar-option-label">{option.label}</span>
-          <span class="sidebar-option-count">{option.count}</span>
+          <span class="sidebar-option-count">{facets ? facetCount('prices', option.value) : option.count}</span>
         </label>
       ))}
     </div>
@@ -124,7 +148,7 @@ const brandIsSelected = (value: string, slugs: string[]): boolean =>
   <fieldset class="filter-group">
     <legend>Top brands</legend>
     <div class="sidebar-check-list">
-      {sidebarBrandOptions.map((option) => (
+      {(brandList ?? sidebarBrandOptions).map((option) => (
         <label class="sidebar-check-option">
           <input
             type="checkbox"
@@ -133,7 +157,7 @@ const brandIsSelected = (value: string, slugs: string[]): boolean =>
             checked={brandIsSelected(option.value, option.slugs)}
           />
           <span class="sidebar-option-label">{option.label}</span>
-          <span class="sidebar-option-count">{option.count}</span>
+          <span class="sidebar-option-count">{facets ? groupedCount('brands', option.slugs) : option.count}</span>
         </label>
       ))}
     </div>

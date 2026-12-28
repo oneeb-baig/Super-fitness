@@ -3,7 +3,8 @@ use laravel::prelude::*;
 
 use crate::admin::middleware::{ensure_admin, redirect_admin_if_authenticated};
 use crate::admin::{
-    auth, brands, categories, conditions, dashboard, media, pages, products, settings,
+    auth, brands, categories, conditions, dashboard, global_content, media, orders, pages,
+    products, settings, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -43,6 +44,12 @@ pub fn routes(route: &mut Router) {
             route.get("/conditions/{id}/edit", conditions::edit);
             route.put("/conditions/{id}/update", conditions::update);
             route.post("/conditions/{id}/delete", conditions::destroy);
+            route.get("/header", global_content::header);
+            route.post("/header/update", global_content::update_header);
+            route.get("/footer", global_content::footer);
+            route.post("/footer/update", global_content::update_footer);
+            route.get("/orders", orders::index);
+            route.get("/users", users::index);
             route.get("/pages", pages::index);
             route.get("/pages/create", pages::create);
             route.post("/pages", pages::store);

@@ -1,4 +1,6 @@
-export const mockCatalogTotal = 549;
+import { mockProducts } from './mockCatalog';
+
+export const mockCatalogTotal = mockProducts.length;
 
 export const showroomStats = [
   { value: '170,000 sq. ft.', label: 'Showroom' },

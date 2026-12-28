@@ -6,10 +6,11 @@ import HiddenFilters from '../components/HiddenFilters.astro';
 import InventorySidebar from '../components/InventorySidebar.astro';
 import ProductCard from '../components/ProductCard.astro';
 import { catalogService } from '../services/catalog';
+import { loadRegisteredPage } from '../services/content';
+import { cmsItems, cmsNumber, cmsText, pageSection, sectionContent, type CmsRecord } from '../utils/cms';
 import {
   equipmentPhotos,
   homeArrivalSlugs,
-  homeCategoryChips,
   homeHeroContent,
   homePreviewFilters,
   homeQuickActions,
@@ -25,12 +26,17 @@ import { catalogUrl, parseCatalogQuery, removeCatalogFilter } from '../utils/cat
 import { formatCurrency } from '../utils/format';
 
 const params = Astro.url.searchParams;
-const [categories, brands, allProducts] = await Promise.all([
+const [categories, brands, conditions, overview, registered] = await Promise.all([
   catalogService.listCategories(),
   catalogService.listBrands(),
-  catalogService.listProducts({ sort: 'featured' }),
+  catalogService.listConditions(),
+  catalogService.listProductPage({ sort: 'featured', perPage: 100 }),
+  loadRegisteredPage('home'),
 ]);
-const queryState = parseCatalogQuery(params, categories, brands);
+const page = registered.page;
+const allProducts = overview.products;
+const totalListings = overview.meta.total;
+const queryState = parseCatalogQuery(params, categories, brands, conditions);
 const {
   rawCategories,
   rawBrands,
@@ -41,115 +47,139 @@ const {
 } = queryState;
 const search = queryState.search;
 const sort = sortOptions.some((option) => option.value === params.get('sort')) ? queryState.sort : 'price_desc';
-const products = await catalogService.listProducts({
+const currentPage = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+const catalogPage = await catalogService.listProductPage({
   search,
   categories: selectedCategories,
   brands: selectedBrands,
   conditions: selectedConditions,
   priceRanges: selectedPriceRanges,
   sort,
+  page: currentPage,
+  perPage: 100,
 });
-const featuredProduct = allProducts.find((product) => product.slug === 'life-fitness-signature-circuit') ?? allProducts[0];
-const arrivalProducts = homeArrivalSlugs.flatMap((slug) => {
+const previewLimit = cmsNumber(sectionContent(page, 'inventory_preview'), 'limit', 100);
+const products = catalogPage.products.slice(0, previewLimit);
+const facets = catalogPage.filters;
+const hasApiFacets = facets.categories.length > 0 || facets.brands.length > 0 || facets.conditions.length > 0 || facets.prices.length > 0 || facets.availability.length > 0;
+const filterFacets = hasApiFacets ? facets : undefined;
+const liveFilterProps = { categories, brands, conditions, facets: filterFacets, totalCount: totalListings };
+const pageMissing = page === null;
+const sectionText = (section: string, field: string, fallback = '') => cmsText(sectionContent(page, section), field, fallback);
+const sectionItems = (section: string) => cmsItems(sectionContent(page, section), 'items');
+const itemText = (item: CmsRecord, key: string, fallback = '') => typeof item[key] === 'string' ? item[key] as string : fallback;
+const sectionVisible = (key: string): boolean => {
+  if (!page) return true;
+  return pageSection(page, key)?.enabled ?? false;
+};
+const sectionOrder = (key: string, fallback: number): number => page ? pageSection(page, key)?.position ?? fallback : fallback;
+const sectionStyle = (key: string, fallback: number) => `order:${sectionOrder(key, fallback)}`;
+const heroStyle = `order:${sectionOrder('hero', 0)};background-image:linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.78)),url('${sectionText('hero', 'background_image', '/images/hero-warehouse.webp')}');`;
+const heroHeading = sectionText('hero', 'heading', 'NEW AND USED COMMERCIAL GYM EQUIPMENT.');
+const heroWords = heroHeading.split(' ');
+const heroFirstLine = heroWords.slice(0, 2).join(' ') || heroHeading;
+const heroSecondLine = heroWords.slice(2).join(' ');
+const quickActions = page ? sectionItems('quick_actions') : homeQuickActions.map((action) => ({ label: action.title, description: action.subtitle, url: action.href, accent: action.border }));
+const actionDescription = (item: CmsRecord) => itemText(item, 'description', itemText(item, 'subtitle'))
+  .replace('{count}', String(totalListings))
+  .replace(/^\d+ listings/, `${totalListings} listings`);
+const featuredSlug = sectionText('fresh_arrivals', 'featured_slug', 'life-fitness-signature-circuit');
+const featuredProduct = allProducts.find((product) => product.slug === featuredSlug) ?? allProducts[0];
+const arrivalSlugs = page
+  ? sectionItems('fresh_arrivals').map((item) => itemText(item, 'slug')).filter(Boolean)
+  : [...homeArrivalSlugs];
+const arrivalProducts = arrivalSlugs.flatMap((slug) => {
   const product = allProducts.find((item) => item.slug === slug);
   return product ? [product] : [];
 });
+const categoryChips = [
+  { label: 'All Floor Stock', slug: null, count: totalListings },
+  ...categories.map((category) => ({ label: category.name, slug: category.slug, count: category.listingCount })),
+];
+const photos = page ? sectionItems('photos') : equipmentPhotos;
+const serviceSteps = page ? sectionItems('services') : [
+  { number: '01', text: 'Tell us what you have and send a few photos' },
+  { number: '02', text: 'We look at brand, age and condition' },
+  { number: '03', text: 'You get a number. We collect, or you deliver' },
+];
 const resetUrl = '/';
-const urlWithFilter = (key: string, value: string | null): string =>
-  catalogUrl(params, key, value, '/');
-const removeFilter = (key: string, value: string): string =>
-  removeCatalogFilter(params, key, value, '/');
-const categoryLabel = (value: string): string =>
-  sidebarCategoryOptions.find((option) => option.value === value)?.label
-  ?? categories.find((category) => category.slug === value)?.name
-  ?? value;
-const brandLabel = (value: string): string =>
-  sidebarBrandOptions.find((option) => option.value === value)?.label
-  ?? brands.find((brand) => brand.slug === value)?.name
-  ?? value;
+const urlWithFilter = (key: string, value: string | null): string => catalogUrl(params, key, value, '/');
+const removeFilter = (key: string, value: string): string => removeCatalogFilter(params, key, value, '/');
+const categoryLabel = (value: string): string => categories.find((category) => category.slug === value)?.name ?? sidebarCategoryOptions.find((option) => option.value === value)?.label ?? value;
+const brandLabel = (value: string): string => brands.find((brand) => brand.slug === value)?.name ?? sidebarBrandOptions.find((option) => option.value === value)?.label ?? value;
 const selectedFilters = [
   ...(search ? [{ key: 'q', value: search, label: `Search: ${search}` }] : []),
   ...rawCategories.map((value) => ({ key: 'category', value, label: categoryLabel(value) })),
   ...rawBrands.map((value) => ({ key: 'brand', value, label: brandLabel(value) })),
-  ...selectedConditions.map((value) => ({
-    key: 'condition',
-    value,
-    label: conditionOptions.find((option) => option.value === value)?.label ?? value,
-  })),
-  ...selectedPriceRanges.map((value) => ({
-    key: 'price',
-    value,
-    label: priceOptions.find((option) => option.value === value)?.label ?? value,
-  })),
+  ...selectedConditions.map((value) => ({ key: 'condition', value, label: conditions.find((condition) => condition.slug === value)?.name ?? conditionOptions.find((option) => option.value === value)?.label ?? value })),
+  ...selectedPriceRanges.map((value) => ({ key: 'price', value, label: priceOptions.find((option) => option.value === value)?.label ?? value })),
 ];
-const hiddenFilterProps = {
-  search,
-  categories: rawCategories,
-  brands: rawBrands,
-  conditions: selectedConditions,
-  priceRanges: selectedPriceRanges,
-  sort,
-};
+const hiddenFilterProps = { search, categories: rawCategories, brands: rawBrands, conditions: selectedConditions, priceRanges: selectedPriceRanges, sort };
 const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 'Price: High to Low';
 ---
 
 <Layout
-  title="Super Fitness | New and Used Commercial Gym Equipment"
-  description="Shop new, demo, used, and clearance commercial gym equipment at Super Fitness."
+  title={pageMissing ? 'Page unavailable | Super Fitness' : page?.seo.title ?? 'Super Fitness | New and Used Commercial Gym Equipment'}
+  description={page?.seo.description ?? 'Shop new, demo, used, and clearance commercial gym equipment at Super Fitness.'}
   headerVariant="homepage"
   footerVariant="homepage"
   bodyClass="home-page"
 >
-  <section class="home-hero" aria-labelledby="home-hero-title">
+  {pageMissing ? (
+    <section class="container-sf empty-state"><h1 class="font-display">This page is not available.</h1><p>It may be a draft or may have been unpublished.</p><a class="btn btn-yellow" href="/">Return to the homepage</a></section>
+  ) : (
+  <div class="cms-page-sections" style="display:flex;flex-direction:column">
+  <section class="home-hero" aria-labelledby="home-hero-title" data-cms-section="hero" hidden={!sectionVisible('hero')} style={heroStyle} aria-label={sectionText('hero', 'image_alt', 'Super Fitness warehouse gym equipment')}>
     <div class="home-hero-main">
       <div class="container-sf home-hero-inner">
         <div class="home-hero-meta">
-          <p class="home-location"><span class="home-location-mobile">{homeHeroContent.location}</span><span class="home-location-desktop">{homeHeroContent.desktopLocation}</span></p>
-          <span class="home-live-feed"><span aria-hidden="true"></span>{homeHeroContent.liveFeed}</span>
+          <p class="home-location"><span class="home-location-mobile">{sectionText('hero', 'eyebrow', homeHeroContent.location)}</span><span class="home-location-desktop">{sectionText('hero', 'location', homeHeroContent.desktopLocation)}</span></p>
+          <span class="home-live-feed"><span aria-hidden="true"></span>{sectionText('hero', 'live_feed', homeHeroContent.liveFeed)}</span>
         </div>
         <h1 id="home-hero-title" class="font-display">
-          <span class="home-hero-line"><span class="home-hero-word home-hero-word-1">NEW AND USED</span>{' '}<span class="home-hero-word home-hero-word-2">COMMERCIAL</span></span>{' '}
-          <span class="home-hero-line"><span class="home-hero-word home-hero-word-3">GYM</span>{' '}<span class="home-hero-word home-hero-word-4">EQUIPMENT.</span></span>
+          <span class="home-hero-line">{heroFirstLine}</span>{' '}
+          <span class="home-hero-line">{heroSecondLine}</span>
         </h1>
         <p class="home-hero-copy">
-          <span class="home-hero-copy-line">{homeHeroContent.copyLines.join(' ')}</span>
+          <span class="home-hero-copy-line">{sectionText('hero', 'description', homeHeroContent.copyLines.join(' '))}</span>
         </p>
         <div class="home-hero-actions">
-          <a class="home-btn home-btn-red" href="/inventory">BROWSE STOCK <span aria-hidden="true">→</span></a>
-          <a class="home-btn home-btn-black" href="/#sell">SELL YOUR EQUIPMENT <span aria-hidden="true">→</span></a>
+          <a class="home-btn home-btn-red" href={sectionText('hero', 'primary_url', '/inventory')}>{sectionText('hero', 'primary_label', 'BROWSE STOCK →')}</a>
+          <a class="home-btn home-btn-black" href={sectionText('hero', 'secondary_url', '/#sell')}>{sectionText('hero', 'secondary_label', 'SELL YOUR EQUIPMENT →')}</a>
         </div>
-        <p class="home-onscreen">On screen now: {homeHeroContent.onScreen} - {homeHeroContent.onScreenPrice}</p>
+        <p class="home-onscreen">On screen now: {sectionText('hero', 'product_label', homeHeroContent.onScreen)} - {sectionText('hero', 'product_price', homeHeroContent.onScreenPrice)}</p>
       </div>
     </div>
 
     <div class="container-sf home-quick-search-bar">
-      <form action="/inventory" method="get" role="search">
-        <label class="sr-only" for="home-quick-search">Quick search equipment</label>
-        <input id="home-quick-search" name="q" type="search" placeholder="Quick search equipment" />
+      <form action={sectionText('hero', 'search_url', '/inventory')} method="get" role="search">
+        <label class="sr-only" for="home-quick-search">{sectionText('hero', 'search_placeholder', 'Quick search equipment')}</label>
+        <input id="home-quick-search" name={sectionText('hero', 'search_param', 'q')} type="search" placeholder={sectionText('hero', 'search_placeholder', 'Quick search equipment')} />
       </form>
       <p class="home-onscreen-desktop">
         <span class="home-onscreen-dot" aria-hidden="true"></span>
         <strong>ON SCREEN NOW</strong>
-        <span>{homeHeroContent.onScreen} · <b>{homeHeroContent.onScreenPrice}</b></span>
-        <a href="/inventory?q=rubber">View rubber dumbbells, 5 to 100 lb</a>
+        <span>{sectionText('hero', 'product_label', homeHeroContent.onScreen)} · <b>{sectionText('hero', 'product_price', homeHeroContent.onScreenPrice)}</b></span>
+        <a href={sectionText('hero', 'product_url', '/inventory?q=rubber') || '/inventory?q=rubber'}>{sectionText('hero', 'product_label', 'Rubber dumbbells, 5 to 100 lb')}</a>
       </p>
     </div>
   </section>
 
-  <section class="container-sf home-quick-section" aria-labelledby="quick-actions-heading" data-reveal>
-    <h2 id="quick-actions-heading" class="sr-only">Quick actions</h2>
+  <section class="container-sf home-quick-section" aria-labelledby="quick-actions-heading" data-reveal data-cms-section="quick_actions" hidden={!sectionVisible('quick_actions')} style={sectionStyle('quick_actions', 1)}>
+    <h2 id="quick-actions-heading" class="sr-only">{sectionText('quick_actions', 'heading', 'Quick actions') || 'Quick actions'}</h2>
     <div class="home-quick-grid">
-      {homeQuickActions.map((action) => (
-        <a class:list={['home-quick-card', action.border === 'red' ? 'home-border-red' : 'home-border-yellow']} href={action.href}>
-          <h3 class="home-quick-title">{action.title}</h3>
-          <p class="home-quick-subtitle">{action.subtitle}</p>
+      {quickActions.map((action) => (
+        <a class:list={['home-quick-card', itemText(action, 'accent', 'yellow') === 'red' ? 'home-border-red' : 'home-border-yellow']} href={itemText(action, 'url')}>
+          <h3 class="home-quick-title">{itemText(action, 'label')}</h3>
+          <p class="home-quick-subtitle">{actionDescription(action)}</p>
         </a>
       ))}
     </div>
   </section>
 
-  <section class="container-sf home-inventory" aria-labelledby="home-inventory-heading" data-reveal>
-    <h2 id="home-inventory-heading" class="sr-only">Inventory preview</h2>
+  <section class="container-sf home-inventory" aria-labelledby="home-inventory-heading" data-reveal data-cms-section="inventory_preview" hidden={!sectionVisible('inventory_preview')} style={sectionStyle('inventory_preview', 2)}>
+    <h2 id="home-inventory-heading" class="sr-only">{sectionText('inventory_preview', 'heading', 'Inventory preview') || 'Inventory preview'}</h2>
+    {sectionText('inventory_preview', 'description') && <p class="home-inventory-description">{sectionText('inventory_preview', 'description')}</p>}
     <div class="home-inventory-layout">
       <InventorySidebar
         idPrefix="home-sidebar"
@@ -161,6 +191,7 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
         selectedConditions={selectedConditions}
         selectedPriceRanges={selectedPriceRanges}
         action="/"
+        {...liveFilterProps}
       />
       <div class="home-inventory-content">
         <div class="home-inventory-mobile-tools" data-catalog-region="tools">
@@ -171,7 +202,7 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
             <noscript><button type="submit">Search</button></noscript>
           </form>
           <nav class="home-chip-row" aria-label="Inventory categories" data-horizontal-slider tabindex="0">
-            {homeCategoryChips.map((chip) => (
+            {categoryChips.map((chip) => (
               <a
                 class:list={['home-chip', (chip.slug ? rawCategories.includes(chip.slug) : rawCategories.length === 0) ? 'home-chip-active' : '']}
                 href={urlWithFilter('category', chip.slug)}
@@ -229,7 +260,7 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
     </div>
   </section>
 
-  <FilterSheet
+  {sectionVisible('inventory_preview') && <FilterSheet
     idPrefix="home-sheet"
     search={search}
     sort={sort}
@@ -240,27 +271,29 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
     resetUrl={resetUrl}
     action="/"
     includeCategories={true}
-  />
+    {...liveFilterProps}
+  />}
 
-  <section class="container-sf home-categories" aria-labelledby="home-categories-heading" data-reveal>
-    <p class="home-section-eyebrow home-section-eyebrow-red">Stock by type / Counted from the live list</p>
-    <h2 id="home-categories-heading" class="home-section-title font-display">Gym equipment categories</h2>
+  <section class="container-sf home-categories" aria-labelledby="home-categories-heading" data-reveal data-cms-section="categories" hidden={!sectionVisible('categories')} style={sectionStyle('categories', 3)}>
+    <p class="home-section-eyebrow home-section-eyebrow-red">{sectionText('categories', 'eyebrow', 'Stock by type / Counted from the live list')}</p>
+    <h2 id="home-categories-heading" class="home-section-title font-display">{sectionText('categories', 'heading', 'Gym equipment categories')}</h2>
+    {sectionText('categories', 'description') && <p>{sectionText('categories', 'description')}</p>}
     <div class="home-category-grid">
       {categories.map((category) => <CategoryCard category={category} variant="homepage" />)}
     </div>
   </section>
 
-  <section class="home-fresh" aria-labelledby="home-fresh-heading" data-reveal>
+  <section class="home-fresh" aria-labelledby="home-fresh-heading" data-reveal data-cms-section="fresh_arrivals" hidden={!sectionVisible('fresh_arrivals')} style={sectionStyle('fresh_arrivals', 4)}>
     <div class="container-sf">
-      <p class="home-section-eyebrow home-section-eyebrow-red">New arrivals</p>
-      <h2 id="home-fresh-heading" class="home-section-title font-display">Fresh off the truck</h2>
+      <p class="home-section-eyebrow home-section-eyebrow-red">{sectionText('fresh_arrivals', 'eyebrow', 'New arrivals')}</p>
+      <h2 id="home-fresh-heading" class="home-section-title font-display">{sectionText('fresh_arrivals', 'heading', 'Fresh off the truck')}</h2>
       <div class="home-fresh-layout">
         {featuredProduct && (
-          <article class="home-featured-card" style="background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.12)), url('/images/hero-gym.webp');">
-            <span class="home-featured-badge">Full gym package / whole circuit</span>
+          <article class="home-featured-card" style={`background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.12)), url('${sectionText('fresh_arrivals', 'featured_background', '/images/hero-gym.webp')}');`}>
+            <span class="home-featured-badge">{sectionText('fresh_arrivals', 'featured_label', 'Full gym package / whole circuit')}</span>
             <h3 class="font-display">{featuredProduct.name}</h3>
             <p class="home-featured-price">{featuredProduct.price === null ? 'Call for Price' : formatCurrency(featuredProduct.price, featuredProduct.currency)}</p>
-            <span class="home-btn home-btn-yellow home-featured-view" aria-disabled="true" title="Product detail routes will be connected in the next review phase">View full circuit</span>
+            <span class="home-btn home-btn-yellow home-featured-view" aria-disabled="true" title="Product detail routes will be connected in the next review phase">{sectionText('fresh_arrivals', 'featured_button', 'View full circuit')}</span>
           </article>
         )}
         <div class="home-arrival-grid">
@@ -270,14 +303,13 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
     </div>
   </section>
 
-  <section class="container-sf home-service-cards" aria-label="Sell and delivery services">
+  <section class="container-sf home-service-cards" aria-label="Sell and delivery services" data-cms-section="services" hidden={!sectionVisible('services')} style={sectionStyle('services', 5)}>
     <article id="sell" class="home-service-card home-sell-card" data-reveal>
       <div class="home-service-copy">
-        <h2 class="home-section-title font-display">Yes! We buy used gym equipment.</h2>
+        <h2 class="home-section-title font-display"><a href={sectionText('services', 'sell_url') || undefined}>{sectionText('services', 'sell_heading', 'Yes! We buy used gym equipment.')}</a></h2>
+        {sectionText('services', 'sell_description') && <p>{sectionText('services', 'sell_description')}</p>}
         <div class="home-steps">
-          <div class="home-step"><span class="home-step-number">01</span><p>Tell us what you have and send a few photos</p></div>
-          <div class="home-step"><span class="home-step-number">02</span><p>We look at brand, age and condition</p></div>
-          <div class="home-step"><span class="home-step-number">03</span><p>You get a number. We collect, or you deliver</p></div>
+          {serviceSteps.map((step) => <div class="home-step"><span class="home-step-number">{itemText(step, 'number')}</span><p>{itemText(step, 'text')}</p></div>)}
         </div>
       </div>
       <form class="home-form-preview home-sell-form" aria-label="Sell equipment form preview">
@@ -298,8 +330,8 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
 
     <article id="delivery" class="home-service-card home-delivery-card" data-reveal>
       <div class="home-service-copy">
-        <h2 class="home-section-title font-display">We deliver to your door.</h2>
-        <p class="home-delivery-copy">Get the delivery price before you buy. Home or commercial, anywhere in the US.</p>
+        <h2 class="home-section-title font-display"><a href={sectionText('services', 'delivery_url') || undefined}>{sectionText('services', 'delivery_heading', 'We deliver to your door.')}</a></h2>
+        <p class="home-delivery-copy">{sectionText('services', 'delivery_description', 'Get the delivery price before you buy. Home or commercial, anywhere in the US.')}</p>
       </div>
       <form class="home-form-preview home-delivery-form" aria-label="Delivery quote form preview">
         <fieldset disabled>
@@ -318,16 +350,18 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
     </article>
   </section>
 
-  <section class="container-sf home-photos" aria-labelledby="home-photos-heading" data-reveal>
-    <p class="home-section-eyebrow home-section-eyebrow-red">Latest news & blogs</p>
-    <h2 id="home-photos-heading" class="home-section-title font-display">Where our equipment ended up.</h2>
+  <section class="container-sf home-photos" aria-labelledby="home-photos-heading" data-reveal data-cms-section="photos" hidden={!sectionVisible('photos')} style={sectionStyle('photos', 6)}>
+    <p class="home-section-eyebrow home-section-eyebrow-red">{sectionText('photos', 'eyebrow', 'Latest news & blogs')}</p>
+    <h2 id="home-photos-heading" class="home-section-title font-display">{sectionText('photos', 'heading', 'Where our equipment ended up.')}</h2>
     <div class="home-photo-grid">
-      {equipmentPhotos.map((photo) => (
-        <article class="home-photo-card">
-          <img src={photo.image} alt={photo.alt} width="668" height="360" loading="lazy" decoding="async" />
-          <div class="home-photo-body"><p class="home-photo-eyebrow">{photo.eyebrow}</p><h3 class="font-display">{photo.title}</h3></div>
-        </article>
+      {photos.map((photo) => (
+        <a class="home-photo-card" href={itemText(photo, 'url') || undefined}>
+          <img src={itemText(photo, 'image')} alt={itemText(photo, 'alt')} width="668" height="360" loading="lazy" decoding="async" />
+          <div class="home-photo-body"><p class="home-photo-eyebrow">{itemText(photo, 'eyebrow')}</p><h3 class="font-display">{itemText(photo, 'title')}</h3></div>
+        </a>
       ))}
     </div>
   </section>
+  </div>
+  )}
 </Layout>

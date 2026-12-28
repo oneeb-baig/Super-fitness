@@ -6,7 +6,7 @@
     <div>
         <p class="eyebrow">Website content</p>
         <h2 class="text-2xl font-black tracking-tight">CMS pages</h2>
-        <p class="mt-1 text-sm text-slate-600">{{ pages|length }} pages across all publication states.</p>
+        <p class="mt-1 text-sm text-slate-600">{{ pages|length }} pages across all publication states. Homepage and registered Astro templates live here.</p>
     </div>
     <a href="/admin/pages/create" class="admin-button-primary">Add page</a>
 </div>
@@ -14,18 +14,19 @@
 <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
     <div class="overflow-x-auto">
         <table class="admin-table">
-            <thead><tr><th>Page</th><th>Slug</th><th>Status</th><th>SEO title</th><th class="text-right">Actions</th></tr></thead>
+            <thead><tr><th>Page</th><th>Template / route</th><th>Slug</th><th>Status</th><th>Updated</th><th class="text-right">Actions</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
             {% for cms_page in pages %}
                 <tr>
-                    <td><p class="font-semibold">{{ cms_page.title }}</p><p class="text-xs text-slate-500">ID {{ cms_page.id }}</p></td>
+                    <td><p class="font-semibold">{{ cms_page.title }}</p><p class="text-xs text-slate-500">ID {{ cms_page.id }} · schema v{{ cms_page.schema_version }}</p></td>
+                    <td><span class="text-sm">{{ cms_page.template_id }}</span></td>
                     <td><code class="text-sm">{{ cms_page.slug }}</code></td>
                     <td><span class="admin-badge">{{ cms_page.status|replace('_', ' ')|title }}</span></td>
-                    <td>{{ cms_page.seo_title or '—' }}</td>
-                    <td><div class="flex justify-end gap-2"><a href="/admin/pages/{{ cms_page.id }}/edit" class="admin-button-secondary">Edit</a><form method="POST" action="/admin/pages/{{ cms_page.id }}/delete" data-confirm="Delete this page? This cannot be undone.">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Delete</button></form></div></td>
+                    <td><span class="text-sm text-slate-500">{{ cms_page.updated_at }}</span></td>
+                    <td><div class="flex justify-end gap-2"><a href="/admin/pages/{{ cms_page.id }}/edit" class="admin-button-secondary">Edit sections</a><form method="POST" action="/admin/pages/{{ cms_page.id }}/delete" data-confirm="Delete this page and its sections? This cannot be undone.">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Delete</button></form></div></td>
                 </tr>
             {% else %}
-                <tr><td colspan="5" class="px-5 py-10 text-center text-sm text-slate-500">No pages yet. Add the first CMS page to begin.</td></tr>
+                <tr><td colspan="6" class="px-5 py-10 text-center text-sm text-slate-500">No pages yet. Add a registered page to begin.</td></tr>
             {% endfor %}
             </tbody>
         </table>

@@ -437,18 +437,6 @@ struct ImageRow {
     alt_text: Option<String>,
 }
 
-#[derive(db::FromRow)]
-struct PageRow {
-    id: i64,
-    title: String,
-    slug: String,
-    body: Option<String>,
-    seo_title: Option<String>,
-    seo_description: Option<String>,
-    created_at: Timestamp,
-    updated_at: Timestamp,
-}
-
 pub async fn list_products(query: CatalogQuery) -> laravel::Result<CatalogListResponse> {
     let filters = Filters::new(&query).await?;
     let categories = category_rows().await?;
@@ -542,31 +530,7 @@ pub async fn list_conditions() -> laravel::Result<Vec<ConditionResponse>> {
 }
 
 pub async fn get_page(slug: &str) -> laravel::Result<Option<PageResponse>> {
-    let row: Option<PageRow> = db::table("pages")
-        .filter(col("slug").eq(slug))
-        .filter(col("status").eq("published"))
-        .first()
-        .await?;
-    let Some(row) = row else {
-        return Ok(None);
-    };
-
-    Ok(Some(PageResponse {
-        id: row.id.to_string(),
-        title: row.title,
-        slug: row.slug,
-        body: row.body,
-        seo: SeoResponse {
-            title: row.seo_title,
-            description: row.seo_description,
-            canonical_url: None,
-            og_title: None,
-            og_description: None,
-            og_image: None,
-        },
-        created_at: row.created_at,
-        updated_at: row.updated_at,
-    }))
+    crate::cms::api::get_page(slug).await
 }
 
 async fn category_rows() -> laravel::Result<Vec<CategoryRow>> {

@@ -1,6 +1,6 @@
 ---
 import FilterForm from './FilterForm.astro';
-import type { PriceRange, ProductCondition, ProductSort } from '../types';
+import type { Brand, CatalogFacets, Category, Condition, PriceRange, ProductCondition, ProductSort } from '../types';
 
 interface Props {
   idPrefix: string;
@@ -13,6 +13,11 @@ interface Props {
   resetUrl?: string;
   action?: string;
   includeCategories?: boolean;
+  categories?: Category[];
+  brands?: Brand[];
+  conditions?: Condition[];
+  facets?: CatalogFacets;
+  totalCount?: number;
 }
 
 const {
@@ -26,6 +31,11 @@ const {
   resetUrl = '/inventory?sort=featured',
   action = '/inventory',
   includeCategories = false,
+  categories,
+  brands,
+  conditions,
+  facets,
+  totalCount,
 } = Astro.props;
 const formId = `${idPrefix}-filters`;
 const titleId = `${idPrefix}-title`;
@@ -49,6 +59,11 @@ const titleId = `${idPrefix}-title`;
       variant="sheet"
       includeCategories={includeCategories}
       action={action}
+      categories={categories}
+      brands={brands}
+      conditions={conditions}
+      facets={facets}
+      totalCount={totalCount}
     />
     <div class="filter-sheet-actions">
       <a href={resetUrl} data-catalog-link>× Reset Filters</a>

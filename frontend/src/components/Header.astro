@@ -1,111 +1,122 @@
 ---
+import { cmsBoolean, cmsItems, cmsText, type CmsRecord } from '../utils/cms';
+
 interface Props {
   variant?: 'compact' | 'homepage' | 'inventory';
+  content?: Record<string, unknown>;
+  contentMissing?: boolean;
+  showAdmin?: boolean;
 }
 
-const { variant = 'compact' } = Astro.props;
+const { variant = 'compact', content, contentMissing = false, showAdmin = false } = Astro.props;
+const apiRoot = import.meta.env.PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api/v1';
+const isLocalApi = /^https?:\/\/(127\.0\.0\.1|localhost)(?::\d+)?\/api\/v1\/?$/.test(apiRoot);
+const adminLoginUrl = import.meta.env.PUBLIC_ADMIN_URL ??
+  (isLocalApi ? apiRoot.replace(/\/api\/v1\/?$/, '/login') : '/login');
+const hasDocument = content !== undefined;
+const text = (key: string, fallback = '') => cmsText(content, key, fallback);
+const enabled = (key: string, fallback = true) => contentMissing ? false : cmsBoolean(content, key, fallback);
 const cartCount = 0;
+const logoSrc = text('logo_src', '/images/logo-full.webp');
+const logoAlt = text('logo_alt', 'Super Fitness New and Used Gym Equipment');
+const logoHref = text('logo_href', '/');
+const logoVisible = enabled('logo_visible');
+const searchVisible = enabled('search_visible');
+const searchAction = text('search_url', '/inventory');
+const searchPlaceholder = text('search_placeholder', 'Search Products Here..');
+const searchParam = text('search_param', 'q');
+const cartVisible = enabled('cart_visible');
+const socialVisible = enabled('social_visible');
+const ctaVisible = enabled('cta_visible');
+const ctaLabel = text('cta_label', 'SUBSCRIBE');
+const ctaUrl = text('cta_url');
+const defaultNavigation: CmsRecord[] = [
+  { label: 'HOME', url: '/', visible: true },
+  { label: 'ABOUT', url: '', visible: true },
+  { label: 'SELL EQUIPMENT', url: '/#sell', visible: true },
+  { label: 'SHIPPING QUOTE', url: '/#delivery', visible: true },
+  { label: 'VIEW INVOICE', url: '', visible: true },
+  { label: 'SHOP MERCH', url: '/inventory?category=weights', visible: true },
+  { label: 'SHOP EQUIPMENT', url: '/inventory', visible: true },
+];
+const compactNavigation: CmsRecord[] = [
+  { label: 'Home', url: '/' },
+  { label: 'Inventory', url: '/inventory' },
+  { label: 'Sell your equipment', url: '/#sell' },
+  { label: 'Delivery', url: '/#delivery' },
+  { label: 'Contact', url: '/#contact' },
+];
+const navigation = contentMissing ? [] : hasDocument ? cmsItems(content, 'navigation') : defaultNavigation;
+const compactItems = hasDocument ? navigation : compactNavigation;
+const dropdowns = hasDocument ? cmsItems(content, 'navigation_dropdowns') : [];
+const socialLinks = hasDocument ? cmsItems(content, 'social_links') : [];
+const socialPreview = !hasDocument || (socialVisible && socialLinks.length === 0);
+const socialLinksVisible = hasDocument && socialVisible && socialLinks.length > 0;
+const navClass = (label: string) => label.startsWith('SHOP ') ? 'home-nav-extra' : label === 'SUBSCRIBE' ? 'home-nav-subscribe' : undefined;
+const itemText = (item: CmsRecord, key: string) => typeof item[key] === 'string' ? item[key] as string : '';
+const itemBool = (item: CmsRecord, key: string, fallback = true) => typeof item[key] === 'boolean' ? item[key] as boolean : fallback;
 ---
 
-{variant === 'homepage' && (
+{!contentMissing && variant === 'homepage' && (
   <header class="home-header">
     <div class="container-sf home-header-top">
-      <a class="home-logo" href="/" aria-label="Super Fitness home">
-        <img src="/images/logo-full.webp" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" />
-      </a>
-
-      <form class="home-header-search home-header-search-desktop" action="/inventory" method="get" role="search">
-        <label class="sr-only" for="home-header-search-desktop">Search products</label>
-        <input id="home-header-search-desktop" name="q" type="search" placeholder="Search Products Here.." />
-      </form>
-
+      {logoVisible && <a class="home-logo" href={logoHref} aria-label="Super Fitness home"><img src={logoSrc} alt={logoAlt} width="299" height="99" /></a>}
+      {searchVisible && <form class="home-header-search home-header-search-desktop" action={searchAction} method="get" role="search"><label class="sr-only" for="home-header-search-desktop">Search products</label><input id="home-header-search-desktop" name={searchParam} type="search" placeholder={searchPlaceholder} /></form>}
       <div class="home-header-actions">
-        <span class="home-subscribe home-subscribe-mobile" aria-disabled="true" title="Email signup preview">Subscribe</span>
-        <div class="home-socials" role="group" aria-label="Social links preview">
-          <span class="home-social-icon" role="img" title="Facebook preview" aria-label="Facebook preview">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 8.5H17V5h-2.5C11.6 5 10 6.7 10 9.2V11H8v3.5h2V22h3.5v-7.5H16l.5-3.5h-3V9.5c0-.7.3-1 1-1Z" /></svg>
-          </span>
-          <span class="home-social-icon" role="img" title="Instagram preview" aria-label="Instagram preview">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle></svg>
-          </span>
-          <span class="home-social-icon" role="img" title="YouTube preview" aria-label="YouTube preview">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 7.2a2.8 2.8 0 0 0-2-2C17.7 4.8 12 4.8 12 4.8s-5.7 0-7.5.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .5 4.8 2.8 2.8 0 0 0 2 2c1.8.4 7.5.4 7.5.4s5.7 0 7.5-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.5-4.8ZM10 15.2V8.8l5.5 3.2L10 15.2Z" /></svg>
-          </span>
-        </div>
-        <span class="home-cart" role="img" title="Cart preview" aria-label={`Cart preview: ${cartCount} items`}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"></path>
-            <circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle>
-          </svg>
-          <span aria-hidden="true">{cartCount}</span>
-        </span>
+        {showAdmin && (
+          <a class="home-admin-link" href={adminLoginUrl} aria-label="Administrator login" title="Administrator login" data-admin-login>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 20a7 7 0 0 1 14 0" />
+            </svg>
+          </a>
+        )}
+        {ctaVisible && <span class="home-subscribe home-subscribe-mobile" aria-disabled={!ctaUrl} title={ctaUrl ? undefined : 'Email signup preview'}>{ctaLabel || 'Subscribe'}</span>}
+        {socialPreview ? (
+          <div class="home-socials" role="group" aria-label="Social links preview">
+            <span class="home-social-icon" role="img" title="Facebook preview" aria-label="Facebook preview"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 8.5H17V5h-2.5C11.6 5 10 6.7 10 9.2V11H8v3.5h2V22h3.5v-7.5H16l.5-3.5h-3V9.5c0-.7.3-1 1-1Z" /></svg></span>
+            <span class="home-social-icon" role="img" title="Instagram preview" aria-label="Instagram preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle></svg></span>
+            <span class="home-social-icon" role="img" title="YouTube preview" aria-label="YouTube preview"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 7.2a2.8 2.8 0 0 0-2-2C17.7 4.8 12 4.8 12 4.8s-5.7 0-7.5.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .5 4.8 2.8 2.8 0 0 0 2 2c1.8.4 7.5.4 7.5.4s5.7 0 7.5-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.5-4.8ZM10 15.2V8.8l5.5 3.2L10 15.2Z" /></svg></span>
+          </div>
+        ) : socialLinksVisible && <div class="home-socials">{socialLinks.map((item) => <a class="home-social-icon" href={itemText(item, 'url')} aria-label={itemText(item, 'label')}>{itemText(item, 'label')}</a>)}</div>}
+        {cartVisible && <span class="home-cart" role="img" title="Cart preview" aria-label={`Cart preview: ${cartCount} items`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg><span aria-hidden="true">{cartCount}</span></span>}
       </div>
     </div>
-
-    <div class="container-sf home-header-search-mobile-wrap">
-      <form class="home-header-search home-header-search-mobile" action="/inventory" method="get" role="search">
-        <label class="sr-only" for="home-header-search-mobile">Search products</label>
-        <input id="home-header-search-mobile" name="q" type="search" placeholder="Search Products Here.." />
-      </form>
-    </div>
-
-    <nav class="home-nav" aria-label="Primary navigation">
-      <div class="container-sf home-nav-inner">
-        <a href="/">HOME</a>
-        <span aria-disabled="true" title="About page pending">ABOUT</span>
-        <a href="/#sell">SELL EQUIPMENT</a>
-        <a href="/#delivery">SHIPPING QUOTE</a>
-        <span aria-disabled="true" title="Invoice page pending">VIEW INVOICE</span>
-        <a class="home-nav-extra" href="/inventory?category=weights">SHOP MERCH</a>
-        <a class="home-nav-extra" href="/inventory">SHOP EQUIPMENT</a>
-        <span class="home-nav-subscribe" aria-disabled="true" title="Email signup preview">SUBSCRIBE</span>
-      </div>
-    </nav>
+    {searchVisible && <div class="container-sf home-header-search-mobile-wrap"><form class="home-header-search home-header-search-mobile" action={searchAction} method="get" role="search"><label class="sr-only" for="home-header-search-mobile">Search products</label><input id="home-header-search-mobile" name={searchParam} type="search" placeholder={searchPlaceholder} /></form></div>}
+    <nav class="home-nav" aria-label="Primary navigation"><div class="container-sf home-nav-inner">
+      {navigation.filter((item) => itemBool(item, 'visible')).map((item) => {
+        const label = itemText(item, 'label');
+        const url = itemText(item, 'url');
+        const links = dropdowns.filter((dropdown) => itemText(dropdown, 'parent') === label && itemBool(dropdown, 'visible'));
+        return <>
+          {url ? <a class={navClass(label)} href={url}>{label}</a> : <span aria-disabled="true" title="Page pending">{label}</span>}
+          {links.length > 0 && <div class="home-nav-dropdown">{links.map((link) => <a href={itemText(link, 'url')}>{itemText(link, 'label')}</a>)}</div>}
+        </>;
+      })}
+      {ctaVisible && <span class="home-nav-subscribe" aria-disabled={!ctaUrl} title={ctaUrl ? undefined : 'Email signup preview'}>{ctaLabel}</span>}
+    </div></nav>
   </header>
 )}
 
-{variant === 'inventory' && (
-  <header class="inventory-mobile-header">
-    <div class="container-sf home-header-top">
-      <a class="home-logo" href="/" aria-label="Super Fitness home">
-        <img src="/images/logo-full.webp" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" />
-      </a>
-      <div class="home-header-actions">
-        <span class="home-subscribe" aria-disabled="true" title="Email signup preview">Subscribe</span>
-        <span class="home-cart" role="img" title="Cart preview" aria-label={`Cart preview: ${cartCount} items`}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"></path>
-            <circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle>
-          </svg>
-          <span aria-hidden="true">{cartCount}</span>
-        </span>
-      </div>
+{!contentMissing && variant === 'inventory' && (
+  <header class="inventory-mobile-header"><div class="container-sf home-header-top">
+    {logoVisible && <a class="home-logo" href={logoHref} aria-label="Super Fitness home"><img src={logoSrc} alt={logoAlt} width="299" height="99" /></a>}
+    <div class="home-header-actions">
+      {ctaVisible && <span class="home-subscribe" aria-disabled={!ctaUrl} title="Email signup preview">{ctaLabel || 'Subscribe'}</span>}
+      {cartVisible && <span class="home-cart" role="img" title="Cart preview" aria-label={`Cart preview: ${cartCount} items`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg><span aria-hidden="true">{cartCount}</span></span>}
     </div>
-  </header>
+  </div></header>
 )}
 
-{variant === 'compact' && (
+{!contentMissing && variant === 'compact' && (
   <header class="site-header">
-    <div class="ticker" role="group" aria-label="New, demo, as-is, and rare and clearance equipment">
-      <div class="ticker-track">NEW &nbsp;•&nbsp; DEMO &nbsp;•&nbsp; AS-IS &nbsp;•&nbsp; RARE &amp; CLEARANCE &nbsp;•&nbsp; NEW &nbsp;•&nbsp; DEMO &nbsp;•&nbsp; AS-IS &nbsp;•&nbsp; RARE &amp; CLEARANCE</div>
-    </div>
+    <div class="ticker" role="group" aria-label="New, demo, as-is, and rare and clearance equipment"><div class="ticker-track">NEW &nbsp;•&nbsp; DEMO &nbsp;•&nbsp; AS-IS &nbsp;•&nbsp; RARE &amp; CLEARANCE &nbsp;•&nbsp; NEW &nbsp;•&nbsp; DEMO &nbsp;•&nbsp; AS-IS &nbsp;•&nbsp; RARE &amp; CLEARANCE</div></div>
     <div class="container-sf header-inner">
-      <a class="logo-link" href="/" aria-label="Super Fitness home">
-        <img src="/images/logo-full.webp" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" />
-      </a>
-      <nav class="desktop-nav" aria-label="Primary navigation">
-        <a href="/">Home</a><a href="/inventory">Inventory</a><a href="/#sell">Sell your equipment</a><a href="/#delivery">Delivery</a><a href="/#contact">Contact</a>
-      </nav>
+      {logoVisible && <a class="logo-link" href={logoHref} aria-label="Super Fitness home"><img src={logoSrc} alt={logoAlt} width="299" height="99" /></a>}
+      <nav class="desktop-nav" aria-label="Primary navigation">{compactItems.filter((item) => itemBool(item, 'visible')).map((item) => <a href={itemText(item, 'url') || undefined}>{itemText(item, 'label')}</a>)}</nav>
       <div class="header-actions">
-        <form class="header-search" action="/inventory" method="get" role="search">
-          <label class="sr-only" for="site-search">Search inventory</label>
-          <input id="site-search" name="q" type="search" placeholder="Search" />
-          <button type="submit" aria-label="Search inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
-        </form>
-        <span class="cart-indicator" role="img" title="Cart preview" aria-label={`Cart preview: ${cartCount} items`}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
-          <span aria-hidden="true">{cartCount}</span>
-        </span>
+        {searchVisible && <form class="header-search" action={searchAction} method="get" role="search"><label class="sr-only" for="site-search">Search inventory</label><input id="site-search" name={searchParam} type="search" placeholder={searchPlaceholder} /><button type="submit" aria-label="Search inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></form>}
+        {cartVisible && <span class="cart-indicator" role="img" title="Cart preview" aria-label={`Cart preview: ${cartCount} items`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg><span aria-hidden="true">{cartCount}</span></span>}
       </div>
     </div>
   </header>

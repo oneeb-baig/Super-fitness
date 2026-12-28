@@ -13,66 +13,90 @@ Cloudflare
     └── Admin routes
 ```
 
-- One GitHub repository and one Ubuntu VPS.
-- Astro is the complete public frontend and uses SSR as its primary rendering strategy.
-- Laravel Rust is authoritative for inventory, CMS content, authentication, orders, and APIs.
-- systemd will manage the Astro Node process and Laravel Rust process.
-- SQLite and uploaded media will use persistent storage outside release directories.
+- One GitHub repository and one coordinated Ubuntu VPS application.
+- Astro owns public rendering and SSR; it does not rebuild for CMS publishing.
+- Laravel Rust owns the database, business logic, APIs, validation, sessions, CMS operations, and future cart/checkout/order functionality.
+- SQLite and uploaded media use persistent storage outside release directories.
+- systemd will manage the Astro Node and Laravel Rust processes in production.
 
 ## Frontend/backend communication
 
-Astro will make server-side API requests to Laravel Rust. Browser requests will use same-origin endpoints through Nginx. Backend credentials and private API secrets will not be exposed to browser JavaScript.
+Astro makes server-side requests to the public Laravel Rust API. Browser catalog updates use the same Astro routes and replace only catalog regions. Backend credentials, session secrets, database paths, and private media paths are never exposed to browser JavaScript.
 
-### Phase 2.1 backend modules
+The local default API origin is `http://127.0.0.1:8000/api/v1`; `PUBLIC_API_URL` configures another environment. Production same-origin proxying and media URL behavior must be verified before deployment.
+
+The Homepage admin-login icon uses `PUBLIC_ADMIN_URL` when explicitly configured. Otherwise, a local API origin derives the corresponding backend `/login` URL, while a non-local deployment uses the same-origin `/login` proxy. No backend credentials or secrets are placed in frontend code.
+
+### Current modules
 
 ```text
-backend/src/models.rs       Typed database models and relationships
-backend/src/catalog.rs      Published-only queries, filters, facets, sorting, pagination
-backend/src/contracts.rs    Public camelCase API response contracts
-backend/src/routes/api.rs   Public /api/v1 routes
-backend/database/migrations Create-only initial SQLite schema
+backend/src/models.rs          Typed database models and relationships
+backend/src/catalog.rs         Published catalog queries, filters, facets, sorting, pagination
+backend/src/cms/registry.rs    Registered page templates and typed section/global schemas
+backend/src/cms/documents.rs   CMS JSON validation and form/old-input conversion
+backend/src/cms/api.rs         Published-only page/global API projections
+backend/src/contracts.rs       Public API response contracts
+backend/src/routes/api.rs      Public /api/v1 routes
+backend/src/admin/             Authentication and CMS handlers
+backend/resources/views/       MiniJinja admin templates
+backend/public/admin.js        Delegated sidebar, confirmation, and repeater behavior
+backend/database/migrations/   Forward-only SQLite migrations
+backend/database/seeders/      Idempotent catalog/content import
+frontend/src/services/         Catalog and CMS API adapters with network-only fallback
+frontend/src/utils/cms.ts      Typed CMS content helpers
+frontend/src/layouts/          Global Header/Footer SSR loading
+frontend/src/components/       Existing public design components
 ```
 
-Astro will call the public API server-side during Phase 3. The current mock service is not connected to these endpoints yet.
+## Registered pages and content schemas
+
+A registered template has a unique `template_id`, name, route slug, schema version, supported section types, and JSON content schema. `page_templates` stores the registration; `pages` stores page metadata/publication state; `page_sections` stores ordered, enabled/disabled typed JSON section documents.
+
+The initial registry contains:
+
+- `home` for the Astro `/` Homepage, with hero, quick actions, inventory preview, categories, fresh arrivals, services, and photos sections.
+- `inventory` for `/inventory`, with inventory heading, catalog controls, and product results sections.
+
+`pages.body` remains only for legacy, non-registered pages. Registered pages use `page_sections.content` as their canonical content and do not duplicate it in `body`.
+
+Future page registration is explicit, not automatic route discovery:
+
+1. Develop the Astro route and reusable section components.
+2. Add a backend `TemplateDefinition` and typed section/field schemas in `backend/src/cms/registry.rs`.
+3. Add initial section documents if needed.
+4. Add the corresponding Astro renderer using the existing CMS helpers/service layer.
+5. Run the idempotent seeder and verify CMS editing plus published-only API behavior.
+
+Do not store arbitrary HTML or raw Astro source as the main content mechanism. MiniJinja and Astro escape CMS values; no `|safe` rendering is used for untrusted content.
+
+## Global Header and Footer
+
+`global_content` stores singleton Header/Footer JSON documents with `draft`, `published`, and `unpublished` states and schema versions. Dedicated admin screens manage logos, display settings, navigation, dropdown links, CTA, contact information, repeated link groups, legal links, and visibility.
+
+Astro's layout fetches both documents on every SSR request with `cache: no-store`. Publishing therefore changes subsequent public responses without rebuilding or redeploying Astro. Draft/unpublished documents are not returned by public APIs. A valid `404` is treated as unpublished/missing content, not as permission to show stale mock content; only a network failure uses the design-preview fallback.
 
 ## Publishing and caching
 
-CMS publishing will update SQLite and the public API without rebuilding or redeploying Astro. Draft and unpublished content will never be exposed publicly. Dynamic product, cart, checkout, and unpublished content will not be aggressively cached. Content-version invalidation will cover affected pages and listings, with special freshness requirements for prices and stock availability.
+CMS writes occur in database transactions and add payloads to `content_versions`. Public page/global queries filter on `status = 'published'`; public section queries also exclude disabled sections. Dynamic product, cart, checkout, and unpublished content must not be aggressively cached. A production cache-invalidation policy for affected pages/listings, prices, and stock remains to be implemented and verified.
 
-## Current status
+## Catalog behavior
 
-The Astro SSR foundation and Phase 1 initial public pages exist: design system, shared header/footer, homepage, and inventory listing. The frontend uses a separate mock catalog service and reusable TypeScript domain contracts; this is temporary data, not a fake backend or live CMS data.
+- Filtering, pagination, sorting, and facet counts are server-side.
+- Selections within a filter group use OR; different groups use AND.
+- Facet counts use disjunctive filtering and retain selected zero-count options.
+- Approved sorting includes featured, newest, price ascending/descending, and name ascending/descending. Call-for-Price products follow numeric prices in price sorting and are excluded from numeric ranges.
+- Astro consumes the existing `CatalogService` abstraction through an API adapter. Mock data is used only when the backend is unreachable; valid empty responses and API errors are not silently replaced with mock data.
 
-### Current catalog filtering behavior
+## Security and privacy
 
-- Homepage and inventory filter state is parsed by `frontend/src/utils/catalogQuery.ts` using the same category, brand, condition, price, search, and sort rules.
-- With JavaScript enabled, filter changes fetch the same Astro route and replace only the catalog regions. The History API keeps URLs shareable and supports back/forward navigation without leaving the current page.
-- The normal interface has no Apply button. No-JavaScript fallback forms submit to the same route and remain available through `noscript` controls.
-- The stock page uses the same home navigation header as the homepage. The homepage currently displays all 11 temporary mock products; curation and pagination are intentionally deferred.
-- WebP assets are served from `frontend/public/images`; original PNG assets are retained. The homepage preloads its hero WebP and below-fold images use lazy loading.
+- Admin routes require authentication and `users.is_admin = true`; new users default to non-administrator.
+- Web forms retain CSRF protection, session renewal, validation, and nested old-input preservation.
+- Public media is served only when `visibility = 'public'`; private/anonymous requests return `404`. Private downloads require the authenticated admin route.
+- Public APIs use explicit response contracts, not complete model serialization. Database disk names, storage paths, and secrets are excluded.
+- CMS content is validated against registered schemas. Unknown fields, unsafe URL schemes, invalid types, and malformed JSON are rejected. Bare domains are normalized to HTTPS, and section validation errors retain field paths so the editor can highlight the exact input.
 
-Phase 2.1 backend foundation is implemented: create-only SQLite migrations, typed catalog/content models and relationships, and public-read `/api/v1` endpoints. The backend exposes published products/pages and public media contracts only. Filtering, server-side pagination/sorting, disjunctive facet counts, and Call-for-Price rules are implemented in `backend/src/catalog.rs`; public response contracts are in `backend/src/contracts.rs`.
+## Current status and remaining work
 
-The Astro frontend still uses its separate mock catalog service. Phase 3 will replace that temporary source with server-side Laravel Rust API requests without requiring component rewrites.
+The persistent local CMS, registered Homepage/Inventory editors, global Header/Footer, and Astro SSR integration are implemented and verified at application-test and live-smoke-test level. Orders and Users are read-only foundations only.
 
-### Phase 2.2 admin/CMS modules
-
-```text
-backend/src/admin/          Authentication, authorization, and CMS handlers
-backend/src/routes/web.rs  Admin, login/logout, and media routes
-backend/resources/views/   MiniJinja admin templates
-backend/public/admin.js    Delegated sidebar and confirmation behavior
-backend/tests/admin.rs     Admin security and failure-path regression tests
-```
-
-The CMS uses MiniJinja templates, native HTML forms, HTMX progressive enhancement, and Tailwind CSS. New users are not administrators by default. Admin routes require both authentication and an explicit administrator role; state-changing web requests retain CSRF protection.
-
-Public media is served inline only when `visibility = 'public'`; private media requires the authenticated `/admin/media/{id}/download` route. Media deletion rechecks all references in a database transaction and uses a same-disk trash move with attempted restoration on database failure. Primary-image position changes are also transactional. Restoration and filesystem cleanup errors are surfaced rather than hidden; a distributed filesystem/database atomic commit is not claimed.
-
-The initial conditions are seeded in SQLite, and public condition filters validate against the conditions table so CMS-created values work. Frontend API types accept database-managed condition slugs while the initial mock UI retains its existing design and components.
-
-Final verification passes formatting, locked compilation, Clippy with warnings denied, all 30 Rust tests, Astro checks/build, JavaScript syntax checks, and the npm audit. Cache invalidation, durable login throttling, persistent runtime configuration, production media URL/proxy verification, and deployment configuration remain pending.
-
-## Deployment
-
-The planned deployment is one coordinated release on one Ubuntu VPS using Nginx, Node standalone SSR, and a compiled Laravel Rust systemd service. No production deployment has been configured.
+Product detail, cart/checkout/payment, enquiries, CSV, full customer/order administration, browser-level CMS testing, durable login throttling, production cache invalidation, production media/proxy checks, and deployment remain pending. No production deployment, commit, or push has been performed.

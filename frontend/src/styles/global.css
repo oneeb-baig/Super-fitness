@@ -980,6 +980,41 @@ a {
   font-weight: 900;
 }
 
+.home-admin-link {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--home-dark);
+  color: #ffffff;
+}
+
+.home-admin-link svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (min-width: 1024px) and (pointer: fine) {
+  .home-admin-link {
+    width: 48px;
+    height: 48px;
+  }
+
+  .home-admin-link svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .home-admin-link {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 .home-header-search input,
 .home-inventory-search input {
   width: 100%;
@@ -1783,4 +1818,31 @@ a {
   .home-footer-grid {
     grid-template-columns: 1.2fr 1fr 1fr 1.2fr;
   }
+}
+
+/* Registered CMS sections use the hidden attribute for publication/visibility. */
+.cms-page-sections > [hidden],
+.inventory-content > [hidden] {
+  display: none !important;
+}
+
+.inventory-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.home-nav-dropdown {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  background: #ffffff;
+}
+
+.home-footer-cms-columns {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
 }

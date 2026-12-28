@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use laravel::broadcast::__serde_json::Value;
 use laravel::model::__serde::Serialize;
 use laravel::time::Timestamp;
 
@@ -130,13 +131,41 @@ pub struct CatalogListResponse {
 
 #[derive(Serialize)]
 #[serde(crate = "::laravel::model::__serde", rename_all = "camelCase")]
+pub struct PageSectionResponse {
+    pub id: String,
+    pub key: String,
+    pub section_type: String,
+    pub position: i64,
+    pub enabled: bool,
+    pub content: Value,
+}
+
+#[derive(Serialize)]
+#[serde(crate = "::laravel::model::__serde", rename_all = "camelCase")]
 pub struct PageResponse {
     pub id: String,
     pub title: String,
     pub slug: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub body: Option<String>,
+    pub template_id: String,
+    pub template_slug: String,
+    pub schema_version: i64,
+    pub sections: Vec<PageSectionResponse>,
     pub seo: SeoResponse,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub published_at: Option<Timestamp>,
     pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+#[derive(Serialize)]
+#[serde(crate = "::laravel::model::__serde", rename_all = "camelCase")]
+pub struct GlobalContentResponse {
+    pub key: String,
+    pub document: Value,
+    pub schema_version: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub published_at: Option<Timestamp>,
     pub updated_at: Timestamp,
 }

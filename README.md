@@ -1,27 +1,29 @@
 # Super Fitness
 
-A marketplace for new and used commercial gym equipment.
+A custom marketplace and inventory-management application for new, demo, used, and clearance commercial gym equipment.
 
 ## Approved technology stack
 
-- Public frontend: Astro SSR, TypeScript, Tailwind CSS, minimal vanilla JavaScript
-- SSR runtime: official `@astrojs/node` adapter in standalone mode
-- Backend: Laravel Rust, Axum, Tokio
-- Database: SQLite with WAL mode where appropriate
-- CMS: Laravel Rust, MiniJinja, HTMX, native HTML forms, Tailwind CSS
-- Deployment target: one Ubuntu VPS with Nginx, systemd, and Cloudflare
+- Public frontend: Astro 7.5.3 SSR, TypeScript, Tailwind CSS 4, and minimal vanilla JavaScript.
+- SSR runtime: official `@astrojs/node` adapter in standalone mode.
+- Backend: Laravel Rust 0.5.0, Rust, Axum, and Tokio.
+- Database: SQLite with WAL/busy-timeout settings in the local environment.
+- CMS: MiniJinja, HTMX, native HTML forms, and Tailwind CSS.
+- Deployment target: one Linux VPS with Nginx, systemd, Cloudflare, persistent SQLite, and persistent media storage.
 
 ## Current implementation status
 
-- Frontend dependencies and the Astro Node standalone SSR foundation are installed and build-checked.
-- Phase 1 initial pages are implemented for review: design system, shared header/footer, homepage, and inventory listing with temporary mock data.
-- Mock domain contracts and catalog services are separated from visual components in `frontend/src/types`, `frontend/src/data`, and `frontend/src/services`.
-- Selected supplied images are copied into `frontend/public/images`; the original `assets/` folder is unchanged.
-- Phase 2.1 backend foundation and stabilization are implemented: initial SQLite migrations, typed models/relationships, public-read `/api/v1` catalog/page APIs, secure public/private media routes, and complete API response contracts.
-- Phase 2.2 admin/CMS hardening is implemented: administrator authentication/authorization, session renewal and CSRF checks, product/taxonomy/page/settings/media management, MiniJinja templates, and HTMX progressive enhancement. Media deletion and primary-image changes use transactional database safeguards.
-- Verification passes: formatting, locked compilation, Clippy with warnings denied, all 30 Rust tests (16 admin, 10 catalog, 4 foundation), Astro TypeScript checks, and the Astro production build. `npm audit` reports zero vulnerabilities.
-- Astro still uses temporary mock data. Frontend/API integration, persistent runtime configuration, cache invalidation, cart/orders/enquiries/CSV, and production deployment remain pending.
-- No production deployment has been configured.
+- The existing Astro design system, responsive Homepage, Inventory page, reusable components, and supplied WebP assets are preserved.
+- Phase 2.1 catalog APIs, filtering, sorting, pagination, disjunctive facets, publication checks, and public/private media protections are implemented and tested.
+- Phase 2.2 administrator authentication, authorization, CSRF/session handling, product/taxonomy/settings/media management, and transactional media safeguards are implemented.
+- The CMS now includes the requested sidebar structure: Dashboard, Products, Categories, Brands, Conditions, Pages, Header, Footer, Orders, Users, and Settings. Media remains available as a utility entry.
+- Homepage and Inventory are registered, section-based CMS pages. The editor supports typed fields, ordered sections, visibility, drafts, publishing, unpublishing, SEO metadata, validation, and nested old-input preservation.
+- The Homepage (`/`) includes an accessible admin-login icon. Local development derives the backend login URL from the local API setting; production uses the same-origin `/login` proxy. `PUBLIC_ADMIN_URL` can override the destination explicitly.
+- CMS URL fields accept local paths, `tel:`, `mailto:`, and HTTPS URLs. Bare domains such as `mis.technotch.dev` are normalized to `https://mis.technotch.dev`; invalid section fields now show a red border and an inline error message.
+- Global Header and Footer documents are managed through dedicated CMS screens and fetched by Astro on every SSR request. Published changes do not require an Astro rebuild.
+- Persistent local SQLite is configured at `backend/storage/app/database.sqlite`. Seven forward migrations have been applied locally, and the idempotent seeder imports the existing 11 mock products, taxonomy, conditions, page content, Header, and Footer without duplicating records or overwriting later administrator edits.
+- Astro uses the real backend API through the existing catalog/content service layer. Mock data remains only as a network-failure fallback; valid empty responses, missing pages, and draft/unpublished responses do not fall back to stale mock content.
+- Orders and Users are read-only foundations for later phases. No sample orders, payments, customer accounts, or fake checkout behavior were created.
 
 ## Development setup
 
@@ -31,11 +33,14 @@ A marketplace for new and used commercial gym equipment.
 cd frontend
 npm ci
 npm run dev
-npm run build
 npm run check
+npm run build
+npm run preview
 ```
 
-### Backend dependency setup
+The local API default is `http://127.0.0.1:8000/api/v1`. Set `PUBLIC_API_URL` to the appropriate public/backend API origin for another environment. Do not put backend secrets in frontend environment variables or browser code.
+
+### Backend
 
 ```text
 cd backend
@@ -44,29 +49,69 @@ cargo check --locked
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --locked
+cargo run --locked -- migrate
+cargo run --locked -- db:seed
+cargo run --locked -- serve --host 127.0.0.1 --port 8000
 ```
 
-The initial migrations are registered in the backend application and run against isolated in-memory SQLite databases during tests. Persistent runtime configuration and a production database have not been configured. Use Cargo commands for backend development; Laravel CLI is not installed.
+Tests use isolated in-memory SQLite with one connection and `refresh_database()`. The persistent local database is separate and is not used by the test suite. Laravel CLI is not installed; use the Cargo commands above.
 
-Public read endpoints are documented in `API_DOCUMENTATION.md`; schema and relationships are documented in `DATABASE.md`.
+## Public routes
 
-## Frontend preview routes
+- `/` — SSR Homepage with registered CMS sections and live catalog data.
+- `/inventory` — SSR Inventory with server-side filtering, sorting, facets, and pagination.
+- `/api/v1/products`, `/api/v1/products/{slug}`
+- `/api/v1/categories`, `/api/v1/brands`, `/api/v1/conditions`
+- `/api/v1/pages`, `/api/v1/pages/{slug}`, `/api/v1/pages/home`
+- `/api/v1/global/{key}`, `/api/v1/header`, `/api/v1/footer`
+- `/media/{id}` — only explicitly public media; private/anonymous requests return `404`.
 
-- `/` — homepage design preview using temporary mock content.
-- `/inventory` — inventory design preview with native GET search, sorting, and mock filters.
+See `API_DOCUMENTATION.md` for contracts and query rules.
 
 ## Admin/CMS routes
 
-- `/login` — administrator login; non-administrator accounts are rejected.
-- `/admin` — authenticated administrator dashboard.
-- `/admin/products`, `/admin/categories`, `/admin/brands`, `/admin/conditions`, `/admin/pages`, `/admin/media`, and `/admin/settings` — existing CMS management screens.
+- `/login` and `/logout` — existing administrator authentication.
+- `/admin` — dashboard.
+- `/admin/products`, `/admin/categories`, `/admin/brands`, `/admin/conditions` — catalog management.
+- `/admin/pages` — registered page and section management, including Homepage and Inventory.
+- `/admin/header`, `/admin/footer` — global published content management.
+- `/admin/orders`, `/admin/users` — read-only future-module foundations.
+- `/admin/media`, `/admin/settings` — existing media and website settings.
 
-The CMS uses MiniJinja, native HTML forms, and HTMX. Private media downloads require an authenticated administrator; anonymous public media is served only for assets explicitly marked public. Tests use isolated in-memory SQLite databases and fake storage; no persistent database is created by the test suite.
+All admin routes require authentication and `users.is_admin = true`. New users do not receive administrator privileges by default.
 
-## Environment and secrets
+## Registering a future Astro page
 
-Use environment variables for configuration. Do not commit `.env` files, API keys, passwords, tokens, or production secrets.
+Creating an Astro route does not automatically make it CMS-editable. To register a page:
 
-## Deployment overview
+1. Develop the Astro route, layout, and reusable section components.
+2. Add a `TemplateDefinition` in `backend/src/cms/registry.rs` with a unique `template_id`, route slug, schema version, supported section definitions, and typed field/repeater schemas.
+3. Add the corresponding initial section documents with `initial_sections` when the template needs seed content.
+4. Add a frontend renderer for the new section types using `frontend/src/utils/cms.ts` and the existing service/layout patterns. Do not store raw Astro source or arbitrary HTML as page content.
+5. Run `cargo run --locked -- db:seed`. The seeder registers only newly added templates and initializes their pages without recreating existing administrator-edited content.
+6. Verify the CMS editor and the published-only public API before enabling the new public route.
 
-The approved deployment target is one Ubuntu VPS running Nginx, the Astro Node standalone SSR process, and the compiled Laravel Rust service under systemd. SQLite and uploaded media must use persistent directories outside release directories. Deployment has not been configured yet.
+The registered template and schema are also stored in `page_templates`; ordered typed JSON documents are stored in `page_sections`. `pages.body` is retained only for legacy, non-registered pages.
+
+## Verification
+
+The current local verification results are:
+
+- `cargo fmt --check`, `cargo check --locked`, and `cargo clippy --all-targets -- -D warnings` pass.
+- `cargo test --locked` passes 42 tests: 16 admin, 10 catalog, 12 CMS, and 4 foundation tests.
+- `npm run check` reports zero errors, warnings, and hints across 24 files.
+- `npm run build` passes with the Astro Node standalone SSR adapter.
+- `npm ls` completes and `npm audit` reports zero vulnerabilities.
+- Live SSR smoke checks returned `200` for Homepage and Inventory with the real 11-product database content.
+
+## Remaining work and constraints
+
+- Product detail routes, server-side cart/checkout, payment processing, enquiry forms, CSV import/export, and production deployment remain separate later phases.
+- Orders and Users are intentionally read-only foundations; full order management and customer account administration are not implemented.
+- The registry currently ships Homepage and Inventory definitions. Future templates require the explicit backend registry and Astro renderer steps above; routes are not auto-discovered.
+- Browser-level CMS testing, durable login throttling, production media/proxy verification, cache-invalidation policy, and production security/performance audits remain before production readiness.
+- No commit, push, production migration, deployment, or Git history change has been performed.
+
+## Documentation
+
+Keep `PROJECT_STATUS.md`, `DEVELOPMENT_LOG.md`, `ARCHITECTURE.md`, `DATABASE.md`, `API_DOCUMENTATION.md`, and `CHANGELOG.md` updated with each milestone. Do not create duplicate documentation files.
