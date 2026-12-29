@@ -120,3 +120,11 @@
 - Added regression tests for bare-domain normalization and unsafe-URL field highlighting. Final backend verification passed with an isolated Cargo target directory because the existing server held the normal executable: formatting, locked compilation, strict Clippy, and 42 tests (16 admin, 10 catalog, 12 CMS, 4 foundation).
 - Frontend verification passed: Astro checks across 24 files with zero errors/warnings/hints, production SSR build, `npm ls`, admin JavaScript syntax, and `npm audit` with zero vulnerabilities.
 - Preview smoke returned `200` for `/` and `/inventory`; `/` rendered one admin link to `http://127.0.0.1:8000/login`, while `/inventory` rendered none. The preview process started for this check was stopped; existing backend and Astro processes were left untouched. No commit, push, deployment, or Git history operation was performed.
+
+## 2026-12-29 — Homepage all-product catalog and filter reset fixes
+
+- Added `inventory_preview.limit = 0` support for showing all published products while retaining positive CMS limits for smaller previews. Updated the registry default and Homepage renderer, and made the count show shown versus total.
+- Updated the existing Homepage section transactionally from `limit = 4` to `limit = 0`, preserving every other content field and recording content version `11`.
+- Clarified quick-filter behavior: price/condition chips with `+` are suggestions, not active filters. Clear/Reset controls are shown only for active filters and use normal navigation instead of the AJAX region updater.
+- Verified the live API and rendered pages: Homepage shows `11 of 11` products, the price filter shows `7 of 7`, and the New filter shows `6 of 6`; the unfiltered quick-filter state has no Clear filters button.
+- Final verification passed all 42 backend tests, strict Clippy, locked compilation, formatting, Astro checks/build, `npm ls`, admin JavaScript syntax, and `npm audit` with zero vulnerabilities. Existing server processes were left running; no commit, push, deployment, or Git history operation was performed.

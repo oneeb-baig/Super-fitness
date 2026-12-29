@@ -151,6 +151,8 @@ Section content uses the registered schema's field keys (for example `heading`, 
 
 CMS URL fields accept root-relative local paths, `tel:`, `mailto:`, and valid HTTPS URLs. A bare domain such as `mis.technotch.dev` is normalized to `https://mis.technotch.dev` before storage. Unsafe schemes and malformed authorities are rejected. Admin section validation errors include field paths and are rendered beside the corresponding input with a red highlight.
 
+For the Homepage `inventory_preview` section, `content.limit = 0` returns all published products in the frontend preview; a positive number limits the number shown. The current local Homepage uses `0`.
+
 ### Global Header and Footer
 
 `GET /api/v1/global/{key}`, `/api/v1/header`, and `/api/v1/footer` return:

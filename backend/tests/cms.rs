@@ -352,6 +352,15 @@ fn registered_templates_have_unique_typed_section_schemas() {
                 .is_some_and(|sections| sections.is_array())
         );
     }
+    let home_sections = app::cms::registry::initial_sections("home");
+    let preview = home_sections
+        .iter()
+        .find(|(key, _, _, _, _)| key == "inventory_preview")
+        .expect("homepage inventory preview");
+    assert_eq!(
+        preview.4.get("limit").and_then(|value| value.as_i64()),
+        Some(0)
+    );
 }
 
 #[laravel::test]

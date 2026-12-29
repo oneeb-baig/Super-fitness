@@ -161,7 +161,6 @@ const pageUrl = (pageNumber: number): string => {
           <div class="selected-filters" role="group" aria-label="Quick filters">
             <a class="selected-filter" href={urlWithFilter('condition', 'new')} data-catalog-link>NEW <span aria-hidden="true">+</span></a>
             <a class="selected-filter" href={urlWithFilter('price', '5000_10000')} data-catalog-link>$5,000–$10,000 <span aria-hidden="true">+</span></a>
-            <a class="selected-filter" href={resetUrl} data-catalog-link>Clear all</a>
           </div>
         ) : selectedFilters.length > 0 ? (
           <div class="selected-filters" role="group" aria-label="Selected filters">
@@ -170,7 +169,7 @@ const pageUrl = (pageNumber: number): string => {
                 {filter.label} <span aria-hidden="true">×</span>
               </a>
             ))}
-            <a class="selected-filter" href={resetUrl} data-catalog-link>Clear all</a>
+            <a class="selected-filter" href={resetUrl}>Clear all</a>
           </div>
         ) : <div class="selected-filters inventory-empty-filters" role="group" aria-label="No filters selected"></div>}
         <div class="inventory-results-meta">
@@ -196,7 +195,7 @@ const pageUrl = (pageNumber: number): string => {
           <div class="empty-state">
             <h3 class="font-display">{emptyHeading}</h3>
             <p>{emptyDescription}</p>
-            <a class="btn btn-yellow" href={resetUrl} data-catalog-link>Reset filters</a>
+            <a class="btn btn-yellow" href={resetUrl}>Reset filters</a>
           </div>
         )}
         {catalogPage.meta.lastPage > 1 && <nav class="inventory-pagination" aria-label="Inventory pages">

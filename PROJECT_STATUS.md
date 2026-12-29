@@ -18,6 +18,7 @@ The recovered frontend, Phase 2.1 public API, and Phase 2.2 admin/CMS hardening 
 - Added the requested CMS sidebar and dedicated Conditions, Header, Footer, Orders, and Users entries while retaining Media.
 - Implemented registered page creation/editing, typed section fields, section ordering, visibility, drafts, publishing, unpublishing, SEO fields, validation, and nested old-input preservation.
 - Added a homepage-only admin-login icon with local backend and same-origin production URL handling.
+- Set the Homepage `inventory_preview.limit` to `0` to show all published products. The count shows shown versus total, quick filters remain suggestions, and reset controls appear only for active filters.
 - Normalized bare CMS domains to HTTPS and added field-specific red highlights and inline messages for invalid section URLs.
 - Implemented global Header/Footer management with navigation, dropdown links, repeated link groups, ordering, visibility, and publication controls.
 - Connected Astro to the real API through the existing catalog/content service abstraction. Header, Footer, registered page sections, products, categories, brands, conditions, facets, and pagination are fetched during SSR without rebuilding Astro.

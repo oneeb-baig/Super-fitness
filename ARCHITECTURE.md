@@ -59,6 +59,8 @@ The initial registry contains:
 
 `pages.body` remains only for legacy, non-registered pages. Registered pages use `page_sections.content` as their canonical content and do not duplicate it in `body`.
 
+For the Homepage `inventory_preview` section, `content.limit = 0` means all published products; a positive number limits the preview. The current local Homepage uses `0`. Quick-filter chips are suggestions rather than active filters, and reset links use normal navigation so they cannot be left in a stale AJAX filter state.
+
 Future page registration is explicit, not automatic route discovery:
 
 1. Develop the Astro route and reusable section components.

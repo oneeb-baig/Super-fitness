@@ -58,8 +58,9 @@ const catalogPage = await catalogService.listProductPage({
   page: currentPage,
   perPage: 100,
 });
-const previewLimit = cmsNumber(sectionContent(page, 'inventory_preview'), 'limit', 100);
-const products = catalogPage.products.slice(0, previewLimit);
+const previewLimit = cmsNumber(sectionContent(page, 'inventory_preview'), 'limit', 0);
+// A limit of 0 means all published products; positive values limit the preview.
+const products = previewLimit > 0 ? catalogPage.products.slice(0, previewLimit) : catalogPage.products;
 const facets = catalogPage.filters;
 const hasApiFacets = facets.categories.length > 0 || facets.brands.length > 0 || facets.conditions.length > 0 || facets.prices.length > 0 || facets.availability.length > 0;
 const filterFacets = hasApiFacets ? facets : undefined;
@@ -225,7 +226,7 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
                   {filter.label} <span aria-hidden="true">×</span>
                 </a>
               ))}
-              <a class="home-clear-filters" href={resetUrl} data-catalog-link>Clear filters</a>
+              <a class="home-clear-filters" href={resetUrl}>Clear filters</a>
             </div>
           ) : (
             <div class="home-selected-filters" role="group" aria-label="Quick filters">
@@ -234,11 +235,11 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
                   {filter.label} <span aria-hidden="true">+</span>
                 </a>
               ))}
-              <a class="home-clear-filters" href={resetUrl} data-catalog-link>Clear filters</a>
+
             </div>
           )}
           <div class="home-inventory-meta">
-            <p aria-live="polite">{products.length} listings shown</p>
+            <p aria-live="polite">{products.length} of {catalogPage.meta.total} listings shown</p>
             <span>{sortLabel} <span aria-hidden="true">⌄</span></span>
           </div>
         </div>
@@ -252,7 +253,7 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
             <div class="empty-state">
               <h3 class="font-display">No equipment matches these filters.</h3>
               <p>Try removing a filter or searching for another brand or machine.</p>
-              <a class="btn btn-yellow" href={resetUrl} data-catalog-link>Reset filters</a>
+              <a class="btn btn-yellow" href={resetUrl}>Reset filters</a>
             </div>
           )}
         </div>

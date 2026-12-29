@@ -39,6 +39,13 @@ const {
 } = Astro.props;
 const formId = `${idPrefix}-filters`;
 const titleId = `${idPrefix}-title`;
+const hasActiveFilters = Boolean(
+  search ||
+    selectedCategories.length ||
+    selectedBrands.length ||
+    selectedConditions.length ||
+    selectedPriceRanges.length,
+);
 ---
 
 <dialog class="filter-sheet" data-filter-sheet data-catalog-region="filterSheet" aria-labelledby={titleId}>
@@ -66,7 +73,7 @@ const titleId = `${idPrefix}-title`;
       totalCount={totalCount}
     />
     <div class="filter-sheet-actions">
-      <a href={resetUrl} data-catalog-link>× Reset Filters</a>
+      {hasActiveFilters && <a href={resetUrl}>× Reset Filters</a>}
       <noscript><button type="submit" form={formId}>Update results</button></noscript>
     </div>
   </div>

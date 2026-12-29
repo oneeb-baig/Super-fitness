@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Homepage all-product catalog and filter resets
+
+- Added `inventory_preview.limit = 0` support for showing all published products and set the current Homepage to that value with a new content-version record.
+- Homepage counts now show shown versus total results.
+- Quick-filter chips are clearly suggestions; Clear/Reset controls appear only for active filters and use normal navigation.
+- Verified 11 unfiltered products, 7 price-filtered products, and 6 New-filtered products in the live frontend, along with all 42 backend tests and clean frontend checks/build/audit.
+
 ### Homepage admin login and CMS URL validation
 
 - Added a homepage-only admin-login icon with local backend and same-origin production URL handling, plus a `PUBLIC_ADMIN_URL` override.
