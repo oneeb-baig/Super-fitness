@@ -75,7 +75,9 @@ const sectionVisible = (key: string): boolean => {
 };
 const sectionOrder = (key: string, fallback: number): number => page ? pageSection(page, key)?.position ?? fallback : fallback;
 const sectionStyle = (key: string, fallback: number) => `order:${sectionOrder(key, fallback)}`;
-const heroStyle = `order:${sectionOrder('hero', 0)};background-image:linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.78)),url('${sectionText('hero', 'background_image', '/images/hero-warehouse.webp')}');`;
+const heroImage = sectionText('hero', 'background_image', '/images/hero-warehouse.webp');
+const heroImageAlt = sectionText('hero', 'image_alt', 'Super Fitness warehouse gym equipment');
+const heroStyle = `order:${sectionOrder('hero', 0)};`;
 const heroHeading = sectionText('hero', 'heading', 'NEW AND USED COMMERCIAL GYM EQUIPMENT.');
 const heroWords = heroHeading.split(' ');
 const heroFirstLine = heroWords.slice(0, 2).join(' ') || heroHeading;
@@ -132,6 +134,16 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
   <div class="cms-page-sections" style="display:flex;flex-direction:column">
   <section class="home-hero" aria-labelledby="home-hero-title" data-cms-section="hero" hidden={!sectionVisible('hero')} style={heroStyle} aria-label={sectionText('hero', 'image_alt', 'Super Fitness warehouse gym equipment')}>
     <div class="home-hero-main">
+      <img
+        class="home-hero-background"
+        src={heroImage}
+        alt={heroImageAlt}
+        width="780"
+        height="740"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
+      />
       <div class="container-sf home-hero-inner">
         <div class="home-hero-meta">
           <p class="home-location"><span class="home-location-mobile">{sectionText('hero', 'eyebrow', homeHeroContent.location)}</span><span class="home-location-desktop">{sectionText('hero', 'location', homeHeroContent.desktopLocation)}</span></p>

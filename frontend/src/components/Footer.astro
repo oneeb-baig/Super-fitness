@@ -45,13 +45,13 @@ const hourParts = hours.split('\n');
 ---
 
 {!contentMissing && variant !== 'compact' && (
-  <footer id="contact" class:list={['home-footer', variant === 'inventory' && 'inventory-footer']}>
+  <footer id="contact" class:list={['home-footer', variant === 'inventory' && 'inventory-footer', variant === 'homepage' && 'home-page']}>
     {variant === 'inventory' && <div class="container-sf inventory-compact-content">
       <div class="inventory-compact-intro">
         <p class="eyebrow">Talk to Bryce</p>
         {showContact && <a class="btn btn-red" href={`tel:${phone}`}>Call {phone.replace('+1', '')}</a>}
         <p>Sales Floor Support · Mon-Fri 9-5</p>
-        {logoVisible && <img class="footer-logo" src={logoSrc} alt={logoAlt} width="299" height="99" loading="lazy" />}
+        {logoVisible && <img class="footer-logo" src={logoSrc} alt={logoAlt} width="299" height="99" loading="lazy" decoding="async" />}
       </div>
       {showContact && <div><h2 class="footer-title font-display">Showroom</h2><address>{addressParts.map((part, index) => <>{part}{index < addressParts.length - 1 && <br />}</>)}<br />{hourParts.join(' · ')}</address></div>}
       {showNavigation && <div><h2 class="footer-title font-display">Direct sales</h2><p>{salesLinks.map((link, index) => <>{index > 0 && <br />}<a href={itemText(link, 'url')}>{itemText(link, 'label')}</a></>)}</p><p>Shop today · Sell to us · Delivery</p></div>}
@@ -60,7 +60,7 @@ const hourParts = hours.split('\n');
 
     <div class:list={['container-sf', 'home-footer-grid', variant === 'inventory' && 'inventory-footer-desktop-grid']}>
       <div class="home-footer-company">
-        {logoVisible && <img class="home-footer-logo" src={logoSrc} alt={logoAlt} width="299" height="99" loading="lazy" />}
+        {logoVisible && <img class="home-footer-logo" src={logoSrc} alt={logoAlt} width="299" height="99" loading="lazy" decoding="async" />}
         {showContact && <address>{addressParts.map((part, index) => <>{part}{index < addressParts.length - 1 && <br />}</>)}</address>}
         {hasDocument && description && <p>{description}</p>}
       </div>
@@ -72,7 +72,7 @@ const hourParts = hours.split('\n');
     {showNavigation && otherColumns.length > 0 && <div class="container-sf home-footer-cms-columns">{otherColumns.map((column) => <div><h2>{column}</h2><p>{linksFor(column).map((link, index) => <>{index > 0 && <br />}<a href={itemText(link, 'url')}>{itemText(link, 'label')}</a></>)}</p></div>)}</div>}
 
     {variant === 'homepage' && <div class="container-sf home-footer-mobile-grid">
-      <div class="home-footer-company">{logoVisible && <img class="home-footer-logo" src={logoSrc} alt={logoAlt} width="299" height="99" loading="lazy" />}{showContact && <address>{addressParts.map((part, index) => <>{part}{index < addressParts.length - 1 && <br />}</>)}</address>}</div>
+      <div class="home-footer-company">{logoVisible && <img class="home-footer-logo" src={logoSrc} alt={logoAlt} width="299" height="99" loading="lazy" decoding="async" />}{showContact && <address>{addressParts.map((part, index) => <>{part}{index < addressParts.length - 1 && <br />}</>)}</address>}</div>
       {showContact && <div><h2>Showroom</h2><address>{addressParts.map((part, index) => <>{part}{index < addressParts.length - 1 && <br />}</>)}<br />{hourParts.join(' · ')}</address></div>}
       {showNavigation && <div><h2>Direct sales</h2><p>{salesLinks.map((link) => <a href={itemText(link, 'url')}>{itemText(link, 'label')}</a>)}</p><p>Shop today · Sell to us · Delivery</p></div>}
       <div><h2>New arrivals by email</h2><form class="home-newsletter" aria-label="Email signup preview"><fieldset disabled><label class="sr-only" for="home-mobile-newsletter-email">Email address</label><input id="home-mobile-newsletter-email" type="email" placeholder="Your email" /><button class="home-btn home-btn-yellow" type="button">Subscribe</button></fieldset></form></div>
@@ -91,7 +91,7 @@ const hourParts = hours.split('\n');
 {!contentMissing && variant === 'compact' && (
   <footer id="contact" class="site-footer">
     <div class="container-sf footer-grid">
-      <div><p class="eyebrow">Talk to Bryce</p>{showContact && <a class="btn btn-red" href={`tel:${phone}`}>Call {phone.replace('+1', '')}</a>}<p>Sales Floor Support · Mon-Fri 9-5</p>{logoVisible && <img class="footer-logo" src={logoSrc} alt={logoAlt} width="299" height="99" loading="lazy" />}</div>
+      <div><p class="eyebrow">Talk to Bryce</p>{showContact && <a class="btn btn-red" href={`tel:${phone}`}>Call {phone.replace('+1', '')}</a>}<p>Sales Floor Support · Mon-Fri 9-5</p>{logoVisible && <img class="footer-logo" src={logoSrc} alt={logoAlt} width="299" height="99" loading="lazy" decoding="async" />}</div>
       {showContact && <div><h2 class="footer-title font-display">Showroom</h2><address>{addressParts.map((part, index) => <>{part}{index < addressParts.length - 1 && <br />}</>)}<br />{hourParts.join(' · ')}</address></div>}
       {showNavigation && <div><h2 class="footer-title font-display">Direct sales</h2><p>{salesLinks.map((link, index) => <>{index > 0 && <br />}<a href={itemText(link, 'url')}>{itemText(link, 'label')}</a></>)}</p><p>Shop today · Sell to us · Delivery</p></div>}
       <div><h2 class="footer-title font-display">New arrivals by email</h2><div class="footer-signup-preview" role="group" aria-label="Email signup preview"><span>Email address</span><span class="btn btn-yellow" aria-disabled="true" title="Email signup will be connected in Phase 4">Subscribe</span></div><p class="preview-note">Email signup will be connected with the approved customer forms in Phase 4.</p></div>

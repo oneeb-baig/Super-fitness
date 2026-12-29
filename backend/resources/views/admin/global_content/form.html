@@ -1,4 +1,5 @@
 {% extends "layouts.admin" %}
+{% import "admin.media.field" as media_fields %}
 {% block title %}{{ content_name }}{% endblock %}
 {% block heading %}{{ content_name }}{% endblock %}
 {% block content %}
@@ -17,6 +18,8 @@
                 <label for="global-{{ field.key }}" class="admin-label">{{ field.label }}{% if field.required %} *{% endif %}</label>
                 {% if field.kind == 'boolean' %}
                     <input id="global-{{ field.key }}" type="checkbox" name="content[{{ field.key }}]" value="true" {% if scalar[field.key]|default('') == 'true' or scalar[field.key]|default('') == 'on' or scalar[field.key]|default('') == '1' %}checked{% endif %} class="h-5 w-5 rounded border-slate-300">
+                {% elif field.kind == 'image' %}
+                    {{ media_fields.image_input('content[' ~ field.key ~ ']', scalar[field.key]|default(''), 'global-' ~ field.key, field.required, '') }}
                 {% elif field.kind == 'textarea' %}
                     <textarea id="global-{{ field.key }}" name="content[{{ field.key }}]" rows="4" class="admin-input">{{ scalar[field.key]|default('') }}</textarea>
                 {% else %}
@@ -29,7 +32,7 @@
 
     {% for repeater in repeaters %}
     <section class="admin-panel" data-global-repeater data-group="{{ repeater.group }}">
-        <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="admin-section-title">{{ repeater.label }}</h3><p class="admin-hint">Use the arrows to order links. Empty URLs keep an item disabled rather than creating a fake destination.</p></div><button type="button" class="admin-button-secondary" data-add-global-item="{{ repeater.group }}">Add item</button></div>
+        <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="admin-section-title">{{ repeater.label }}</h3><p class="admin-hint">{% if repeater.group == 'social_links' %}Facebook, Instagram, and YouTube are preview placeholders. Enter real URLs to activate them; blank rows are not saved.{% else %}Use the arrows to order links. Empty URLs keep an item disabled rather than creating a fake destination.{% endif %}</p></div><button type="button" class="admin-button-secondary" data-add-global-item="{{ repeater.group }}">Add item</button></div>
         <div class="mt-4 space-y-3" data-global-repeater-list>
         {% for item in repeater.items %}
             {% set item_index = repeater.start + loop.index0 %}
@@ -39,7 +42,7 @@
                 <div class="grid gap-4 md:grid-cols-2">
                 {% for field in repeater.fields %}
                     <div><label class="admin-label">{{ field.label }}{% if field.required %} *{% endif %}</label>
-                    {% if field.kind == 'boolean' %}<input type="checkbox" name="items[{{ item_index }}][{{ field.key }}]" value="true" {% if item[field.key]|default('') == 'true' or item[field.key]|default('') == 'on' or item[field.key]|default('') == '1' %}checked{% endif %} class="h-5 w-5 rounded border-slate-300">{% else %}<input name="items[{{ item_index }}][{{ field.key }}]" class="admin-input" value="{{ item[field.key]|default('') }}">{% endif %}
+                    {% if field.kind == 'boolean' %}<input type="checkbox" name="items[{{ item_index }}][{{ field.key }}]" value="true" {% if item[field.key]|default('') == 'true' or item[field.key]|default('') == 'on' or item[field.key]|default('') == '1' %}checked{% endif %} class="h-5 w-5 rounded border-slate-300">{% elif field.kind == 'image' %}{{ media_fields.image_input('items[' ~ item_index ~ '][' ~ field.key ~ ']', item[field.key]|default(''), '', field.required, '') }}{% else %}<input name="items[{{ item_index }}][{{ field.key }}]" class="admin-input" value="{{ item[field.key]|default('') }}">{% endif %}
                     </div>
                 {% endfor %}
                 </div>
@@ -51,7 +54,7 @@
                 <input type="hidden" name="items[__INDEX__][group]" value="{{ repeater.group }}">
                 <div class="mb-3 flex justify-end gap-2"><button type="button" class="admin-button-secondary" data-move-global-item="up">↑ Up</button><button type="button" class="admin-button-secondary" data-move-global-item="down">↓ Down</button><button type="button" class="admin-button-danger" data-remove-global-item>Remove</button></div>
                 <div class="grid gap-4 md:grid-cols-2">
-                {% for field in repeater.fields %}<div><label class="admin-label">{{ field.label }}{% if field.required %} *{% endif %}</label>{% if field.kind == 'boolean' %}<input type="checkbox" name="items[__INDEX__][{{ field.key }}]" value="true" class="h-5 w-5 rounded border-slate-300">{% else %}<input name="items[__INDEX__][{{ field.key }}]" class="admin-input" value="">{% endif %}</div>{% endfor %}
+                {% for field in repeater.fields %}<div><label class="admin-label">{{ field.label }}{% if field.required %} *{% endif %}</label>{% if field.kind == 'boolean' %}<input type="checkbox" name="items[__INDEX__][{{ field.key }}]" value="true" class="h-5 w-5 rounded border-slate-300">{% elif field.kind == 'image' %}{{ media_fields.image_input('items[__INDEX__][' ~ field.key ~ ']', '', '', field.required, '') }}{% else %}<input name="items[__INDEX__][{{ field.key }}]" class="admin-input" value="">{% endif %}</div>{% endfor %}
                 </div>
             </div>
         </template>

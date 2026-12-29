@@ -362,6 +362,16 @@ pub fn build_global_from_form(
             if item.get("group").map(String::as_str) != Some(repeater.group.as_str()) {
                 continue;
             }
+            if definition.key == "header"
+                && repeater.group == "social_links"
+                && item
+                    .get("url")
+                    .map(|url| url.trim().is_empty())
+                    .unwrap_or(true)
+            {
+                // Blank preview rows are editor placeholders, not fake destinations.
+                continue;
+            }
             let mut value = Map::new();
             for field in &repeater.fields {
                 if let Some(raw) = item.get(&field.key) {

@@ -1,4 +1,7 @@
 import { mockBrands, mockCategories, mockProducts } from '../data/mockCatalog';
+import { ApiError, apiRequest, isNetworkFailure } from './api';
+
+export { ApiError, apiRequest, isNetworkFailure };
 import type {
   Brand,
   CatalogFacets,
@@ -23,18 +26,6 @@ export interface CatalogService {
   getFeaturedProducts(limit?: number): Promise<Product[]>;
   getProductBySlug(slug: string): Promise<Product | undefined>;
 }
-
-const API_ROOT = import.meta.env.PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api/v1';
-
-export class ApiError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-    this.name = 'ApiError';
-  }
-}
-
-export const isNetworkFailure = (error: unknown): boolean =>
-  error instanceof ApiError && error.status === 0;
 
 const invalidApiResponse = () => new ApiError(502, 'The backend API returned an invalid response shape.');
 
@@ -182,26 +173,6 @@ export class MockCatalogService implements CatalogService {
   }
 }
 
-export async function apiRequest<T>(path: string, params?: URLSearchParams): Promise<T> {
-  const url = new URL(`${API_ROOT}${path}`);
-  if (params) url.search = params.toString();
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    });
-  } catch {
-    throw new ApiError(0, 'The backend API is unreachable.');
-  }
-  if (!response.ok) throw new ApiError(response.status, `API request failed: ${response.status}`);
-  try {
-    return (await response.json()) as T;
-  } catch {
-    throw new ApiError(502, 'The backend API returned invalid JSON.');
-  }
-}
-
 class HttpCatalogService implements CatalogService {
   private async request<T>(path: string, params?: URLSearchParams): Promise<T> {
     return apiRequest<T>(path, params);
@@ -282,6 +253,8 @@ const mapProduct = (response: ProductResponse): Product => ({
   currency: response.currency,
   image: response.image,
   imageAlt: response.imageAlt,
+  shortDescription: response.shortDescription,
+  description: response.description,
   featured: response.featured,
   createdAt: response.createdAt,
   stockStatus: response.stockStatus,

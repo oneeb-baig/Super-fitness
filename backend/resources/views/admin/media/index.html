@@ -42,31 +42,25 @@
     <div class="border-b border-slate-200 px-5 py-4">
         <h3 class="font-bold">Library</h3>
     </div>
-    <div class="grid gap-5 p-5 sm:grid-cols-2 xl:grid-cols-3">
+    <div class="media-library-grid">
         {% for asset in media %}
-            <article class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <div class="flex h-40 items-center justify-center bg-slate-100">
-                    {% if asset.visibility == 'public' %}
-                        <a href="{{ asset.public_url if asset.public_url is not none else '/media/' ~ asset.id }}" class="block h-full w-full" aria-label="Open public media asset {{ asset.id }}">
-                            <img src="{{ asset.public_url if asset.public_url is not none else '/media/' ~ asset.id }}" alt="Media asset {{ asset.id }}" class="h-full w-full object-cover">
-                        </a>
-                    {% else %}
-                        <div class="px-4 text-center">
-                            <span class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-slate-200 text-xl font-black text-slate-600" aria-hidden="true">SF</span>
-                            <p class="mt-3 text-sm font-semibold text-slate-600">Private media</p>
-                        </div>
-                    {% endif %}
+            <article class="media-library-card overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div class="media-library-thumb flex items-center justify-center bg-slate-100">
+                    <a href="{{ asset.previewUrl }}" class="block h-full w-full" aria-label="Open media asset {{ asset.id }}">
+                        <img src="{{ asset.previewUrl }}" alt="Media asset {{ asset.id }}" class="h-full w-full object-cover">
+                    </a>
                 </div>
-                <div class="space-y-3 p-4">
+                <div class="media-library-card-body">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="admin-badge">{{ asset.visibility|title }}</span>
-                        <span class="text-xs text-slate-500">{{ asset.mime_type }}</span>
+                        <span class="text-xs text-slate-500">{{ asset.mimeType }}</span>
                     </div>
                     <p class="text-sm font-semibold">Media asset #{{ asset.id }}</p>
-                    <p class="text-xs text-slate-500">{{ asset.size_bytes }} bytes</p>
+                    <p class="text-xs text-slate-500">{{ asset.sizeBytes }} bytes</p>
                     {% if asset.visibility == 'public' %}
-                        <a href="{{ asset.public_url if asset.public_url is not none else '/media/' ~ asset.id }}" class="block break-all text-sm font-semibold text-slate-600 hover:text-slate-950">{{ asset.public_url if asset.public_url is not none else '/media/' ~ asset.id }}</a>
+                        <a href="{{ asset.previewUrl }}" class="media-library-url text-sm font-semibold text-slate-600 hover:text-slate-950" title="{{ asset.previewUrl }}">{{ asset.previewUrl }}</a>
                     {% else %}
+                        <a href="{{ asset.previewUrl }}" class="admin-button-secondary inline-flex">Preview private file</a>
                         <a href="/admin/media/{{ asset.id }}/download" class="admin-button-secondary inline-flex">Download private file</a>
                     {% endif %}
                     <form method="POST" action="/admin/media/{{ asset.id }}/delete" data-confirm="Delete this media asset? This cannot be undone." class="border-t border-slate-100 pt-3">

@@ -4,10 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block title %}Admin{% endblock %} · Super Fitness</title>
     <link rel="stylesheet" href="/admin.css">
+    <link rel="stylesheet" href="/media-picker.css">
     <script src="/htmx.min.js" defer></script>
     <script src="/admin.js" defer></script>
+    <script src="/media-picker.js" defer></script>
 </head>
 <body class="bg-slate-100 text-slate-900 antialiased">
 <a href="#admin-content" class="skip-link">Skip to content</a>
@@ -70,5 +73,47 @@
         </main>
     </div>
 </div>
+
+<dialog id="media-picker-dialog" class="media-picker-dialog" data-media-picker-dialog aria-labelledby="media-picker-title">
+    <div class="media-picker-header">
+        <div>
+            <p class="eyebrow">Content library</p>
+            <h2 id="media-picker-title" class="text-2xl font-black tracking-tight">Choose an image</h2>
+            <p class="admin-hint" data-media-picker-mode-label>Select an image from the library or upload a new one.</p>
+        </div>
+        <button type="button" class="admin-icon-button" data-media-picker-close aria-label="Close image library">&times;</button>
+    </div>
+    <div class="media-picker-body">
+        <section class="media-picker-upload" aria-labelledby="media-picker-upload-title">
+            <h3 id="media-picker-upload-title" class="admin-section-title">Upload a new image</h3>
+            <form method="post" action="/admin/media/library/upload" enctype="multipart/form-data" data-media-upload-form>
+                {{ csrf_field() }}
+                <label class="media-picker-dropzone" data-media-dropzone>
+                    <span class="font-semibold">Drag and drop an image here, or choose a file</span>
+                    <input type="file" name="file" accept="image/jpeg,image/png,image/webp,image/gif,image.bmp" required class="admin-input" data-media-file-input>
+                </label>
+                <div class="media-picker-upload-options">
+                    <label for="media-picker-visibility" class="admin-label">Visibility</label>
+                    <select id="media-picker-visibility" name="visibility" class="admin-input" data-media-visibility>
+                        <option value="public" selected>Public</option>
+                        <option value="private">Private</option>
+                    </select>
+                </div>
+                <p class="admin-hint">JPEG, PNG, GIF, BMP, or WebP up to 5 MB. Public page and Header/Footer images must use Public visibility.</p>
+                <button type="submit" class="admin-button-primary" data-media-upload-button>Upload and use image</button>
+            </form>
+            <p class="media-picker-status" data-media-picker-status role="status" aria-live="polite"></p>
+        </section>
+        <section class="media-picker-library" aria-labelledby="media-picker-library-title">
+            <div class="media-picker-library-header">
+                <h3 id="media-picker-library-title" class="admin-section-title">Image library</h3>
+                <button type="button" class="admin-button-secondary" data-media-picker-reload>Refresh</button>
+            </div>
+            <div class="media-picker-grid" data-media-picker-grid>
+                <p class="text-sm text-slate-500">Open the library to load images.</p>
+            </div>
+        </section>
+    </div>
+</dialog>
 </body>
 </html>

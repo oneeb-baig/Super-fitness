@@ -1,5 +1,6 @@
 use laravel::db::{self, col};
 use laravel::http::UploadedFile;
+use laravel::model::__serde::Serialize;
 use laravel::prelude::*;
 use laravel::storage::{self, FileResponse};
 use laravel::view::View;
@@ -13,6 +14,60 @@ pub struct UploadMediaInput {
     file: UploadedFile,
     #[validate(required, one_of(["public", "private"]))]
     visibility: String,
+}
+
+#[derive(Serialize)]
+#[serde(crate = "::laravel::model::__serde", rename_all = "camelCase")]
+pub struct MediaLibraryItem {
+    id: i64,
+    public_url: Option<String>,
+    preview_url: String,
+    visibility: String,
+    mime_type: String,
+    size_bytes: i64,
+}
+
+/// The public Astro origin used only for previews of Astro-owned `/images/...`
+/// assets. The stored content URL remains unchanged for Astro to consume.
+fn frontend_url() -> String {
+    let config = laravel::config();
+    let configured = config
+        .get::<crate::FrontendConfig>()
+        .and_then(|config| config.url.clone())
+        .map(|url| url.trim().trim_end_matches('/').to_owned())
+        .filter(|url| !url.is_empty())
+        .filter(|url| url.starts_with("http://") || url.starts_with("https://"));
+
+    configured.unwrap_or_else(|| config.app.url.clone())
+}
+
+fn library_item(asset: MediaAsset, frontend_url: &str) -> MediaLibraryItem {
+    let id = asset.id;
+    let is_public = asset.visibility == "public";
+    let public_url = if is_public { asset.public_url } else { None };
+    let preview_url = if is_public {
+        public_url
+            .as_deref()
+            .map(|url| {
+                if url.starts_with("/images/") {
+                    format!("{frontend_url}{url}")
+                } else {
+                    url.to_owned()
+                }
+            })
+            .unwrap_or_else(|| format!("/media/{id}"))
+    } else {
+        format!("/admin/media/{id}/preview")
+    };
+
+    MediaLibraryItem {
+        id,
+        public_url,
+        preview_url,
+        visibility: asset.visibility,
+        mime_type: asset.mime_type,
+        size_bytes: asset.size_bytes,
+    }
 }
 
 /// Store an uploaded image and record its public or private media metadata.
@@ -78,6 +133,11 @@ pub async fn index() -> laravel::Result<View> {
         .order_by(MediaAsset::id.desc())
         .get()
         .await?;
+    let frontend_url = frontend_url();
+    let media = media
+        .into_iter()
+        .map(|asset| library_item(asset, &frontend_url))
+        .collect::<Vec<_>>();
 
     Ok(view(
         "admin.media.index",
@@ -88,10 +148,42 @@ pub async fn index() -> laravel::Result<View> {
     ))
 }
 
+pub async fn library() -> laravel::Result<Json<Vec<MediaLibraryItem>>> {
+    let media = MediaAsset::query()
+        .order_by(MediaAsset::created_at.desc())
+        .order_by(MediaAsset::id.desc())
+        .get()
+        .await?;
+
+    let frontend_url = frontend_url();
+    Ok(Json(
+        media
+            .into_iter()
+            .map(|asset| library_item(asset, &frontend_url))
+            .collect(),
+    ))
+}
+
 pub async fn store(Valid(form): Valid<UploadMediaInput>) -> laravel::Result<Redirect> {
     store_upload(&form.file, &form.visibility).await?;
 
     Ok(Redirect::to("/admin/media").with("status", "Media uploaded."))
+}
+
+pub async fn store_library_upload(
+    Valid(form): Valid<UploadMediaInput>,
+) -> laravel::Result<Json<MediaLibraryItem>> {
+    let asset = store_upload(&form.file, &form.visibility).await?;
+    let frontend_url = frontend_url();
+    Ok(Json(library_item(asset, &frontend_url)))
+}
+
+/// Serve an authenticated inline preview for the CMS image library.
+/// Unlike `download`, this response can be rendered by an `<img>` element.
+pub async fn preview(Params(id): Params<i64>) -> laravel::Result<FileResponse> {
+    let media = MediaAsset::find_or_fail(id).await?;
+
+    storage::disk(&media.disk)?.response(&media.path)
 }
 
 pub async fn download(Params(id): Params<i64>) -> laravel::Result<FileResponse> {
@@ -102,7 +194,7 @@ pub async fn download(Params(id): Params<i64>) -> laravel::Result<FileResponse> 
 
 /// Serve only explicitly public media to anonymous visitors.
 ///
-/// Private assets use the authenticated admin download route instead. Returning
+/// Private assets use the authenticated admin preview route instead. Returning
 /// 404 for private assets avoids revealing whether a private ID exists.
 pub async fn public_download(Params(id): Params<i64>) -> laravel::Result<FileResponse> {
     let media = MediaAsset::find_or_fail(id).await?;

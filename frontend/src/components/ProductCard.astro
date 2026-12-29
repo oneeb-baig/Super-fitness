@@ -35,10 +35,10 @@ const badgeStyle = product.condition === 'used' || product.condition === 'as-is'
       <h3 class="product-title font-display">{product.name}</h3>
       <div class="product-price-row">
         <span class="product-price">{price}</span>
-        <span class:list={['btn', 'product-view-btn', variant === 'homepage' && 'home-product-view-inline', buttonStyle]} aria-disabled="true" title="Product detail routes will be connected in the next review phase">View</span>
+        <a class:list={['btn', 'product-view-btn', variant === 'homepage' && 'home-product-view-inline', buttonStyle]} href={`/products/${encodeURIComponent(product.slug)}`}>View</a>
       </div>
       {variant === 'homepage' && (
-        <span class:list={['home-product-view', buttonStyle === 'btn-red' ? 'home-view-red' : 'home-view-yellow']} aria-disabled="true" title="Product detail routes will be connected in the next review phase">View</span>
+        <a class:list={['home-product-view', buttonStyle === 'btn-red' ? 'home-view-red' : 'home-view-yellow']} href={`/products/${encodeURIComponent(product.slug)}`}>View</a>
       )}
     </div>
   </article>

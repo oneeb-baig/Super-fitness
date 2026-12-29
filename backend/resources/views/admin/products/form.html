@@ -1,4 +1,5 @@
 {% extends "layouts.admin" %}
+{% import "admin.media.field" as media_fields %}
 {% set editing = product is not none %}
 {% block title %}{{ 'Edit product' if editing else 'New product' }}{% endblock %}
 {% block heading %}{{ 'Edit product' if editing else 'New product' }}{% endblock %}
@@ -55,7 +56,11 @@
             <div><label for="canonical_url" class="admin-label">Canonical URL</label><input id="canonical_url" name="canonical_url" class="admin-input" value="{{ old('canonical_url', product.canonical_url if editing else '') }}"></div>
             <div class="md:col-span-2"><label for="seo_description" class="admin-label">SEO description</label><textarea id="seo_description" name="seo_description" rows="3" class="admin-input">{{ old('seo_description', product.seo_description if editing else '') }}</textarea></div>
             <div><label for="og_title" class="admin-label">Open Graph title</label><input id="og_title" name="og_title" class="admin-input" value="{{ old('og_title', product.og_title if editing else '') }}"></div>
-            <div><label for="og_image_media_id" class="admin-label">Open Graph image</label><select id="og_image_media_id" name="og_image_media_id" class="admin-input"><option value="">No image</option>{% for asset in media_assets %}<option value="{{ asset.id }}" {% if old('og_image_media_id', product.og_image_media_id if editing else '')|string == asset.id|string %}selected{% endif %}>Media #{{ asset.id }} ({{ asset.visibility }})</option>{% endfor %}</select></div>
+            <div class="media-field" data-media-field data-media-mode="id">
+                <label for="og_image_media_id" class="admin-label">Open Graph image</label>
+                <select id="og_image_media_id" name="og_image_media_id" class="admin-input" data-media-input><option value="">No image</option>{% for asset in media_assets %}<option value="{{ asset.id }}" {% if old('og_image_media_id', product.og_image_media_id if editing else '')|string == asset.id|string %}selected{% endif %}>Media #{{ asset.id }} ({{ asset.visibility }})</option>{% endfor %}</select>
+                {{ media_fields.picker_controls() }}
+            </div>
             <div class="md:col-span-2"><label for="og_description" class="admin-label">Open Graph description</label><textarea id="og_description" name="og_description" rows="3" class="admin-input">{{ old('og_description', product.og_description if editing else '') }}</textarea></div>
         </div>
     </section>
@@ -69,7 +74,11 @@
         <form method="POST" action="/admin/product-images/{{ image.id }}/update" class="rounded-xl border border-slate-200 p-4">
             {{ csrf_field() }}<input type="hidden" name="_method" value="PUT">
             <div class="grid gap-4 md:grid-cols-4">
-                <div><label class="admin-label">Media asset</label><select name="media_asset_id" class="admin-input">{% for asset in media_assets %}<option value="{{ asset.id }}" {% if image.media_asset_id == asset.id %}selected{% endif %}>Media #{{ asset.id }}</option>{% endfor %}</select></div>
+                <div class="media-field" data-media-field data-media-mode="id">
+                    <label class="admin-label">Media asset</label>
+                    <select name="media_asset_id" class="admin-input" data-media-input>{% for asset in media_assets %}<option value="{{ asset.id }}" {% if image.media_asset_id == asset.id %}selected{% endif %}>Media #{{ asset.id }}</option>{% endfor %}</select>
+                    {{ media_fields.picker_controls() }}
+                </div>
                 <div><label class="admin-label">Position</label><input type="number" min="0" name="position" value="{{ image.position }}" class="admin-input"></div>
                 <div><label class="admin-label">Alt text</label><input name="alt_text" value="{{ image.alt_text }}" class="admin-input"></div>
                 <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="is_primary" value="1" {% if image.is_primary %}checked{% endif %}> Primary image</label>
@@ -83,8 +92,14 @@
     </div>
     <div class="mt-6 grid gap-6 border-t border-slate-200 pt-6 lg:grid-cols-2">
         <form method="POST" action="/admin/products/{{ product.id }}/images" class="space-y-4">
-            <h4 class="font-bold">Attach existing media</h4>{{ csrf_field() }}
-            <div><label class="admin-label">Media asset *</label><select name="media_asset_id" required class="admin-input"><option value="">Select media</option>{% for asset in media_assets %}<option value="{{ asset.id }}">Media #{{ asset.id }} ({{ asset.visibility }})</option>{% endfor %}</select></div>
+            <h4 class="font-bold">Choose or upload media</h4>
+            <p class="admin-hint">Select a library image, or use “Choose from library” to upload one. Then set the position and alt text before attaching.</p>
+            {{ csrf_field() }}
+            <div class="media-field" data-media-field data-media-mode="id">
+                <label class="admin-label">Media asset *</label>
+                <select name="media_asset_id" required class="admin-input" data-media-input><option value="">Select media</option>{% for asset in media_assets %}<option value="{{ asset.id }}">Media #{{ asset.id }} ({{ asset.visibility }})</option>{% endfor %}</select>
+                {{ media_fields.picker_controls() }}
+            </div>
             <div class="grid grid-cols-2 gap-4"><div><label class="admin-label">Position</label><input type="number" min="0" name="position" class="admin-input" placeholder="Automatic"></div><label class="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" name="is_primary" value="1"> Primary</label></div>
             <div><label class="admin-label">Alt text</label><input name="alt_text" class="admin-input"></div><button type="submit" class="admin-button-secondary">Attach image</button>
         </form>

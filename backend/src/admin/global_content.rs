@@ -58,7 +58,8 @@ async fn show(key: &str, request: &Request) -> laravel::Result<View> {
     };
     let old_content = request.old::<Value>("content");
     let old_items = request.old::<Value>("items");
-    let (scalar, items) = if old_content.is_some() || old_items.is_some() {
+    let has_old_input = old_content.is_some() || old_items.is_some();
+    let (scalar, mut items) = if has_old_input {
         let scalar =
             documents::optional_form_map_from_value(old_content.as_ref().unwrap_or(&Value::Null));
         let items =
@@ -70,6 +71,23 @@ async fn show(key: &str, request: &Request) -> laravel::Result<View> {
     } else {
         documents::global_form_maps_from_value(&definition, &document)
     };
+    if key == "header"
+        && !has_old_input
+        && !items
+            .iter()
+            .any(|item| item.get("group").map(String::as_str) == Some("social_links"))
+        && scalar
+            .get("social_visible")
+            .map(|value| {
+                !matches!(
+                    value.trim().to_ascii_lowercase().as_str(),
+                    "" | "0" | "false" | "off" | "no"
+                )
+            })
+            .unwrap_or(true)
+    {
+        items.extend(header_social_preview_items());
+    }
     let mut item_offset = 0;
     let repeaters = definition
         .repeaters
@@ -116,6 +134,19 @@ async fn show(key: &str, request: &Request) -> laravel::Result<View> {
             updated_at => updated_at,
         },
     ))
+}
+
+fn header_social_preview_items() -> Vec<FormMap> {
+    ["Facebook", "Instagram", "YouTube"]
+        .into_iter()
+        .map(|label| {
+            FormMap::from([
+                ("group".to_owned(), "social_links".to_owned()),
+                ("label".to_owned(), label.to_owned()),
+                ("url".to_owned(), String::new()),
+            ])
+        })
+        .collect()
 }
 
 async fn update(key: &str, form: GlobalContentInput) -> laravel::Result<Redirect> {

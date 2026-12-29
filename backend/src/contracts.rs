@@ -94,6 +94,17 @@ pub struct ProductResponse {
 
 #[derive(Serialize)]
 #[serde(crate = "::laravel::model::__serde", rename_all = "camelCase")]
+pub struct OrderRequestResponse {
+    pub order_number: String,
+    pub status: String,
+    pub product_name: String,
+    pub quantity: i64,
+    pub total_minor: i64,
+    pub currency: String,
+}
+
+#[derive(Serialize)]
+#[serde(crate = "::laravel::model::__serde", rename_all = "camelCase")]
 pub struct PaginationMeta {
     pub page: u64,
     pub per_page: u64,

@@ -2,12 +2,67 @@
 {% block title %}Orders{% endblock %}
 {% block heading %}Orders{% endblock %}
 {% block content %}
-<div class="mb-6"><p class="eyebrow">Future checkout foundation</p><h2 class="text-2xl font-black tracking-tight">Orders</h2><p class="mt-1 text-sm text-slate-600">This read-only list will contain real order requests after cart and checkout are implemented. No sample orders or payment actions are created.</p></div>
+<div class="mb-6">
+    <p class="eyebrow">Order requests</p>
+    <h2 class="text-2xl font-black tracking-tight">Orders</h2>
+    <p class="mt-1 text-sm text-slate-600">Review new no-payment requests and use the action buttons to move them through fulfilment. No payment is collected by the website.</p>
+</div>
 <section class="admin-panel">
     {% if orders|length > 0 %}
-    <div class="overflow-x-auto"><table class="admin-table"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Payment</th><th>Total (minor units)</th><th>Created</th></tr></thead><tbody class="divide-y divide-slate-100">{% for order in orders %}<tr><td><code>{{ order.order_number }}</code></td><td>{{ order.customer_name }}<br><span class="text-xs text-slate-500">{{ order.email }}</span></td><td>{{ order.status|replace('_', ' ')|title }}</td><td>{{ order.payment_status|replace('_', ' ')|title }}</td><td>{{ order.total_minor }}</td><td>{{ order.created_at }}</td></tr>{% endfor %}</tbody></table></div>
+    <div class="overflow-x-auto">
+        <table class="admin-table">
+            <thead>
+                <tr><th>Order</th><th>Customer</th><th>Products</th><th>Status</th><th>Payment</th><th>Total</th><th>Created</th><th>Actions</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for order in orders %}
+                <tr>
+                    <td><code>{{ order.order_number }}</code></td>
+                    <td>
+                        <strong>{{ order.customer_name }}</strong><br>
+                        <span class="text-xs text-slate-500">{{ order.email }}</span>
+                        {% if order.phone %}<br><span class="text-xs text-slate-500">{{ order.phone }}</span>{% endif %}
+                        {% if order.notes %}<br><span class="text-xs text-slate-500">Notes: {{ order.notes }}</span>{% endif %}
+                    </td>
+                    <td>
+                        {% for item in order.items %}
+                        <div class="mb-2 last:mb-0">
+                            <strong>{{ item.product_name }}</strong><br>
+                            <span class="text-xs text-slate-500">{{ item.sku }} · Qty {{ item.quantity }} · {{ item.unit_price_display }}</span>
+                        </div>
+                        {% endfor %}
+                    </td>
+                    <td><span class="admin-badge">{% if order.status == 'processing' %}In process{% else %}{{ order.status|replace('_', ' ')|title }}{% endif %}</span></td>
+                    <td>{% if order.payment_status == 'pending' %}Not collected{% else %}{{ order.payment_status|replace('_', ' ')|title }}{% endif %}</td>
+                    <td>{{ order.total_display }}</td>
+                    <td>{{ order.created_at }}</td>
+                    <td>
+                        {% if order.status == 'pending_review' or order.status == 'confirmed' %}
+                        <form method="POST" action="/admin/orders/{{ order.id }}/status" class="order-status-form">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="status" value="processing">
+                            <button type="submit" class="admin-button-secondary">In process</button>
+                        </form>
+                        {% elif order.status == 'processing' %}
+                        <form method="POST" action="/admin/orders/{{ order.id }}/status" class="order-status-form">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="status" value="completed">
+                            <button type="submit" class="admin-button-secondary">Completed</button>
+                        </form>
+                        {% else %}
+                        <span class="text-sm text-slate-500">No action</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
     {% else %}
-    <div class="py-12 text-center"><h3 class="font-bold">No orders yet</h3><p class="mt-2 text-sm text-slate-500">The orders and order_items tables are ready for historical SKU, name, price, quantity, subtotal, and total snapshots.</p></div>
+    <div class="py-12 text-center">
+        <h3 class="font-bold">No order requests yet</h3>
+        <p class="mt-2 text-sm text-slate-500">Submitted product order requests will appear here with the customer details and product snapshots.</p>
+    </div>
     {% endif %}
 </section>
 {% endblock %}

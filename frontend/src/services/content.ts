@@ -1,5 +1,5 @@
 import type { GlobalContentResponse, PageResponse } from '../types';
-import { ApiError, apiRequest, isNetworkFailure } from './catalog';
+import { ApiError, apiRequest, isNetworkFailure } from './api';
 
 const invalidContentResponse = () => new ApiError(502, 'The CMS API returned an invalid response shape.');
 

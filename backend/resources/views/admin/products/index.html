@@ -18,7 +18,7 @@
             {% for product in products %}
                 <tr>
                     <td><p class="font-semibold">{{ product.name }}</p><p class="text-xs text-slate-500">{{ product.sku }} · {{ product.slug }}</p></td>
-                    <td><p>{{ product.category_id }} / {{ product.brand_id }}</p><p class="text-xs text-slate-500">Condition {{ product.condition_id }}</p></td>
+                    <td><p>{{ product.category.name }} / {{ product.brand.name }}</p><p class="text-xs text-slate-500">Condition {{ product.condition.name }}</p></td>
                     <td>{% if product.price_type == 'call_for_price' %}Call for Price{% elif product.price_minor is not none %}{{ product.currency }} {{ product.price_minor / 100 }}{% else %}—{% endif %}</td>
                     <td><p>{{ product.stock_quantity }} units</p><p class="text-xs text-slate-500">{{ product.stock_status|replace('_', ' ')|title }}</p></td>
                     <td><span class="admin-badge">{{ product.status|replace('_', ' ')|title }}</span></td>

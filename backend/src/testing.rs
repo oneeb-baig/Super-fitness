@@ -12,6 +12,7 @@ pub fn configure() -> ApplicationBuilder {
             ("APP_ENV", "testing"),
             ("APP_DEBUG", "true"),
             ("APP_URL", "http://127.0.0.1:8000"),
+            ("FRONTEND_URL", "http://127.0.0.1:4321"),
             ("BCRYPT_ROUNDS", "4"),
             ("CACHE_STORE", "memory"),
             ("FEATURE_STORE", "memory"),

@@ -279,7 +279,11 @@ async fn product_validation_and_media_labels_are_safe(app: Application) -> larav
     seed_media("local", "private/label.png", "private", None).await?;
 
     let create = app.get("/admin/products/create").acting_as(&admin).await;
-    create.assert_ok().assert_see("Media #");
+    create
+        .assert_ok()
+        .assert_see("Media #")
+        .assert_see("Choose from library")
+        .assert_see("data-media-picker-dialog");
 
     let invalid_price = app
         .post("/admin/products")
@@ -350,12 +354,116 @@ async fn product_validation_and_media_labels_are_safe(app: Application) -> larav
     assert_eq!(products.len(), 1);
     assert_eq!(products[0].price_minor, Some(10_000));
 
+    let index = app.get("/admin/products").acting_as(&admin).await;
+    index.assert_ok();
+    let index_html = index.text();
+    assert!(index_html.contains("Strength / Technogym"));
+    assert!(index_html.contains("Condition Test Condition"));
+    let old_id_label = format!("<p>{} / {}</p>", category_id, brand_id);
+    assert!(!index_html.contains(old_id_label.as_str()));
+
     let edit = app
         .get(format!("/admin/products/{}/edit", products[0].id))
         .acting_as(&admin)
         .await;
     edit.assert_ok();
     assert!(edit.text().contains("value=\"private\" selected"));
+    Ok(())
+}
+
+#[laravel::test]
+async fn media_library_picker_is_admin_only_and_hides_storage_details(
+    app: Application,
+) -> laravel::Result<()> {
+    let admin = make_user(&app, "admin@example.com", true).await?;
+    let member = make_user(&app, "member@example.com", false).await?;
+    let disk = laravel::storage::fake("local")?;
+    disk.put("private/picker.png", "private-image").await?;
+    let public_id = seed_media(
+        "public",
+        "/images/products/picker.webp",
+        "public",
+        Some("/images/products/picker.webp".to_owned()),
+    )
+    .await?;
+    let private_id = seed_media("local", "private/picker.png", "private", None).await?;
+
+    app.get("/admin/media/library").await.assert_redirect();
+    app.get("/admin/media/library")
+        .acting_as(&member)
+        .await
+        .assert_forbidden();
+
+    let response = app.get("/admin/media/library").acting_as(&admin).await;
+    response.assert_ok();
+    let body = response.json();
+    let items = body.as_array().expect("media library array");
+    assert_eq!(items.len(), 2);
+    let public = items
+        .iter()
+        .find(|item| item["id"].as_i64() == Some(public_id))
+        .expect("public media item");
+    assert_eq!(
+        public["publicUrl"].as_str(),
+        Some("/images/products/picker.webp")
+    );
+    assert_eq!(
+        public["previewUrl"].as_str(),
+        Some("http://127.0.0.1:4321/images/products/picker.webp")
+    );
+    let private = items
+        .iter()
+        .find(|item| item["id"].as_i64() == Some(private_id))
+        .expect("private media item");
+    assert!(private["publicUrl"].is_null());
+    assert_eq!(
+        private["previewUrl"].as_str(),
+        Some(format!("/admin/media/{private_id}/preview").as_str())
+    );
+    let html = response.text();
+    assert!(!html.contains("private/picker.png"));
+    assert!(!html.contains("\"disk\""));
+    assert!(!html.contains("\"path\""));
+
+    let preview = app
+        .get(format!("/admin/media/{private_id}/preview"))
+        .acting_as(&admin)
+        .await;
+    preview.assert_ok().assert_see("private-image");
+    app.get(format!("/admin/media/{private_id}/preview"))
+        .await
+        .assert_redirect();
+
+    let index = app.get("/admin/media").acting_as(&admin).await;
+    index.assert_ok();
+    let index_html = index.text();
+    assert!(index_html.contains("http://127.0.0.1:4321/images/products/picker.webp"));
+    let private_preview = format!("/admin/media/{private_id}/preview");
+    assert!(index_html.contains(private_preview.as_str()));
+    assert!(index_html.contains("media-library-grid"));
+    assert!(index_html.contains("media-library-thumb"));
+    assert!(!index_html.contains("src=\"/images/products/picker.webp\""));
+    Ok(())
+}
+
+#[laravel::test]
+async fn media_picker_upload_returns_a_library_item(app: Application) -> laravel::Result<()> {
+    let admin = make_user(&app, "admin@example.com", true).await?;
+    let _disk = laravel::storage::fake("public")?;
+
+    let response = app
+        .post("/admin/media/library/upload")
+        .acting_as(&admin)
+        .header("accept", "application/json")
+        .form(json!({ "visibility": "public" }))
+        .attach("file", Attachment::from_data(PNG, "picker.png"))
+        .await;
+    response.assert_ok();
+    let body = response.json();
+    assert!(body["id"].as_i64().is_some());
+    assert_eq!(body["visibility"].as_str(), Some("public"));
+    assert!(body["previewUrl"].as_str().is_some());
+    assert_eq!(MediaAsset::query().count().await?, 1);
     Ok(())
 }
 

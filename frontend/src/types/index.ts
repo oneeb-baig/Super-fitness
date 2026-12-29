@@ -38,6 +38,8 @@ export interface Product {
   currency: Currency;
   image: string;
   imageAlt: string;
+  shortDescription?: string;
+  description?: string;
   featured: boolean;
   createdAt: string;
   stockStatus: StockStatus;
@@ -172,25 +174,4 @@ export interface ProductQuery {
   page?: number;
   perPage?: number;
   availability?: 'available' | 'unavailable';
-}
-
-export interface CartItem {
-  productId: string;
-  quantity: number;
-}
-
-export interface OrderItem extends CartItem {
-  unitPrice: number;
-  lineTotal: number;
-}
-
-export type OrderStatus = 'pending_review' | 'confirmed' | 'completed' | 'cancelled';
-
-export interface Order {
-  id: string;
-  items: OrderItem[];
-  subtotal: number;
-  currency: Currency;
-  status: OrderStatus;
-  createdAt: string;
 }

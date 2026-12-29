@@ -2,7 +2,7 @@
 
 ## Status
 
-The Laravel Rust backend provides published-only catalog, registered-page, and global Header/Footer APIs, plus authenticated admin/CMS routes. SQLite is the authoritative data source. Cart, checkout, orders, enquiries, and CSV operations are not implemented.
+The Laravel Rust backend provides published-only catalog, registered-page, and global Header/Footer APIs, plus authenticated admin/CMS routes. SQLite is the authoritative data source. Product order requests are implemented; cart, payment checkout, enquiries, and CSV operations are not implemented.
 
 Health/version routes remain available:
 
@@ -15,18 +15,30 @@ Health/version routes remain available:
 | --- | --- | --- |
 | `GET` | `/api/v1/products` | Paginated, filtered, sorted products with facet counts |
 | `GET` | `/api/v1/products/{slug}` | Published product detail |
+| `POST` | `/api/v1/orders` | Create a validated no-payment product order request |
 | `GET` | `/api/v1/categories` | Categories with published-product listing counts |
 | `GET` | `/api/v1/brands` | Public brands |
 | `GET` | `/api/v1/conditions` | CMS-managed product conditions |
 | `GET` | `/api/v1/pages` | Published registered/legacy pages |
 | `GET` | `/api/v1/pages/{slug}` | Published page by slug |
 | `GET` | `/api/v1/pages/home` | Homepage alias for the registered `home` page |
+| `GET` | `/api/v1/pages/product-details` | Published reusable Product details template |
 | `GET` | `/api/v1/global/{key}` | Published global document (`header` or `footer`) |
 | `GET` | `/api/v1/header` | Published global Header |
 | `GET` | `/api/v1/footer` | Published global Footer |
 | `GET` | `/media/{id}` | Inline media only when explicitly public |
 
 All public detail/list endpoints exclude draft and unpublished records. Missing or non-published detail records return `404`. Disabled page sections are omitted from public page responses.
+
+### Order requests
+
+`POST /api/v1/orders` accepts JSON with `product_id` or `product_slug`, `customer_name` (or `name`), `email`, required `phone`, optional `notes`, and optional `quantity` from 1 to 20 (default 1). The optional `phone_country_code` field (alias `country_code`) accepts a leading `+` followed by 1–3 digits and defaults to `+1` for national-only API requests; the Astro form sends it explicitly and defaults to the USA code `+1`. USA/Canada `+1` numbers require exactly 10 national digits with a first digit from 2–9. Other valid country-code prefixes allow 7–14 national digits with at most 15 digits including the prefix. Stored numbers are normalized to `+<country-code><national-digits>` without spaces or punctuation.
+
+The `website` field is a honeypot and must remain empty. The endpoint allows 10 requests per client per minute. It only orders published, available products and reads the product, SKU, currency, and price from SQLite in a transaction; browser-supplied prices are ignored. A successful response contains `orderNumber`, `status`, `productName`, `quantity`, `totalMinor`, and `currency`, with `status = pending_review`. Call-for-price requests use a zero numeric snapshot and are labelled “Price to confirm” in the CMS. No payment is collected.
+
+The reusable Product details template is available at `GET /api/v1/pages/product-details` only while published. Its sections contain reusable presentation content; product-specific data continues to come from `GET /api/v1/products/{slug}`.
+
+Authenticated administrators can update an order with `POST /admin/orders/{id}/status` using `status=processing` or `status=completed` and the existing CSRF protection. The allowed workflow is `pending_review` or `confirmed` → `processing` → `completed`; other transitions return validation errors. The CMS labels `processing` as **In process**.
 
 ## Product listing query parameters
 
@@ -189,24 +201,28 @@ These routes require an authenticated session and `users.is_admin = true`; guest
 | Pages | `/admin/pages` with create/edit/update/delete routes and section editor actions |
 | Header | `GET /admin/header`, `POST /admin/header/update` |
 | Footer | `GET /admin/footer`, `POST /admin/footer/update` |
-| Orders foundation | `GET /admin/orders` (read-only) |
+| Orders | `GET /admin/orders` (authenticated read-only order-request list with customer and line-item details) |
 | Users foundation | `GET /admin/users` (read-only) |
-| Media | `/admin/media`, `/admin/media/{id}/download`, `/admin/media/{id}/delete` |
+| Media | `/admin/media`, `/admin/media/{id}/preview`, `/admin/media/{id}/download`, `/admin/media/{id}/delete` |
+| Media picker | `GET /admin/media/library`, `POST /admin/media/library/upload` |
 | Settings | `/admin/settings`, `/admin/settings/{id}/update`, `/admin/settings/{id}/delete` |
 
-Web forms use CSRF tokens and method spoofing for update routes. Private media downloads use the authenticated admin route; anonymous `/media/{id}` requests for private assets return `404`.
+Web forms use CSRF tokens and method spoofing for update routes. Private media downloads and inline CMS previews use authenticated admin routes; anonymous `/media/{id}` requests for private assets return `404`.
+
+The media-picker library endpoint returns an array of camelCase presentation items with `id`, `publicUrl`, `previewUrl`, `visibility`, `mimeType`, and `sizeBytes`. Private items have a null `publicUrl` and an authenticated `/admin/media/{id}/preview` URL; disk names and storage paths are never returned. For public Astro-owned `/images/...` assets, `previewUrl` is absolute using the optional `FRONTEND_URL` setting, while `publicUrl` remains the original Astro-relative content URL. The Media index uses the same `previewUrl` values for its image elements and links. The upload endpoint accepts multipart `file` and `visibility` fields, enforces the existing 5120 KB image limit and CSRF middleware, and returns the same item shape as JSON. Page/Header/Footer pickers only select public assets and force Public uploads; product/category media-ID pickers can retain authorized private assets.
 
 ## Errors
 
 - `400 Bad Request`: invalid catalog query or pagination input.
 - `404 Not Found`: missing/non-published product, page, or global content; missing/private media requested anonymously.
-- `422 Unprocessable Entity`: invalid CMS input or content schema.
+- `422 Unprocessable Entity`: invalid CMS input, content schema, or order-request input.
+- `429 Too Many Requests`: the order-request throttle has been exceeded.
 - `500 Internal Server Error`: unexpected database/server failure; internal details are not public contract data.
 
 ## Media security
 
-Public responses use only media rows with `visibility = 'public'`. A stored public URL is used when present; otherwise the API uses `/media/{id}`, which serves only explicitly public assets inline. Private media requires the authenticated `/admin/media/{id}/download` route. Root-relative media URLs require the approved same-origin Nginx proxy; production URL/proxy verification remains pending.
+Public responses use only media rows with `visibility = 'public'`. A stored public URL is used when present; otherwise the API uses `/media/{id}`, which serves only explicitly public assets inline. Private media requires the authenticated `/admin/media/{id}/download` route for downloads or `/admin/media/{id}/preview` for CMS inline thumbnails. Root-relative media URLs require the approved same-origin Nginx proxy; production URL/proxy verification remains pending. For legacy public library rows without a stored URL, the picker resolves `/media/{id}` against the authenticated backend origin rather than the Astro origin.
 
 ## Deferred API work
 
-Content-version cache invalidation, durable login throttling, server-side cart, checkout/orders, customer enquiry forms, CSV import/export, full customer/order administration, and production media/proxy configuration remain deferred. Astro consumes these public contracts through `frontend/src/services` without exposing backend secrets.
+Content-version cache invalidation, durable login throttling, server-side cart, payment checkout, customer enquiry forms, CSV import/export, full customer/order administration, and production media/proxy configuration remain deferred. Astro consumes these public contracts through `frontend/src/services` without exposing backend secrets.

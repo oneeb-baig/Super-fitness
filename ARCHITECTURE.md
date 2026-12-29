@@ -15,13 +15,13 @@ Cloudflare
 
 - One GitHub repository and one coordinated Ubuntu VPS application.
 - Astro owns public rendering and SSR; it does not rebuild for CMS publishing.
-- Laravel Rust owns the database, business logic, APIs, validation, sessions, CMS operations, and future cart/checkout/order functionality.
+- Laravel Rust owns the database, business logic, APIs, validation, sessions, CMS operations, product order requests, and future cart/payment-checkout functionality.
 - SQLite and uploaded media use persistent storage outside release directories.
 - systemd will manage the Astro Node and Laravel Rust processes in production.
 
 ## Frontend/backend communication
 
-Astro makes server-side requests to the public Laravel Rust API. Browser catalog updates use the same Astro routes and replace only catalog regions. Backend credentials, session secrets, database paths, and private media paths are never exposed to browser JavaScript.
+Astro makes server-side requests to the public Laravel Rust API. Browser catalog updates use the same Astro routes and replace only catalog regions. The product Order Now form posts to the same-origin Astro `/order-requests` endpoint, which forwards validated form data to `POST /api/v1/orders`; no browser cross-origin API call or cart script is required. Backend credentials, session secrets, database paths, and private media paths are never exposed to browser JavaScript.
 
 The local default API origin is `http://127.0.0.1:8000/api/v1`; `PUBLIC_API_URL` configures another environment. Production same-origin proxying and media URL behavior must be verified before deployment.
 
@@ -32,6 +32,7 @@ The Homepage admin-login icon uses `PUBLIC_ADMIN_URL` when explicitly configured
 ```text
 backend/src/models.rs          Typed database models and relationships
 backend/src/catalog.rs         Published catalog queries, filters, facets, sorting, pagination
+backend/src/orders.rs          Validated no-payment order-request creation and database snapshots
 backend/src/cms/registry.rs    Registered page templates and typed section/global schemas
 backend/src/cms/documents.rs   CMS JSON validation and form/old-input conversion
 backend/src/cms/api.rs         Published-only page/global API projections
@@ -40,9 +41,14 @@ backend/src/routes/api.rs      Public /api/v1 routes
 backend/src/admin/             Authentication and CMS handlers
 backend/resources/views/       MiniJinja admin templates
 backend/public/admin.js        Delegated sidebar, confirmation, and repeater behavior
+backend/public/media-picker.js Media-library selection, removal, and drag-and-drop upload
+backend/public/media-picker.css Picker dialog and image-field presentation
 backend/database/migrations/   Forward-only SQLite migrations
 backend/database/seeders/      Idempotent catalog/content import
 frontend/src/services/         Catalog and CMS API adapters with network-only fallback
+frontend/src/pages/products/   SSR product detail pages and native Order Now forms
+frontend/src/pages/order-requests.ts Same-origin order-request form endpoint
+frontend/src/utils/orderRequest.ts Order-form flash-state parsing
 frontend/src/utils/cms.ts      Typed CMS content helpers
 frontend/src/layouts/          Global Header/Footer SSR loading
 frontend/src/components/       Existing public design components
@@ -56,6 +62,7 @@ The initial registry contains:
 
 - `home` for the Astro `/` Homepage, with hero, quick actions, inventory preview, categories, fresh arrivals, services, and photos sections.
 - `inventory` for `/inventory`, with inventory heading, catalog controls, and product results sections.
+- `product_detail` for the reusable `/products/{slug}` template, with `product_summary` and `product_information` sections. The CMS page is stored as `product-details`; live product names, images, prices, specifications, and availability still come from the catalog API.
 
 `pages.body` remains only for legacy, non-registered pages. Registered pages use `page_sections.content` as their canonical content and do not duplicate it in `body`.
 
@@ -73,13 +80,23 @@ Do not store arbitrary HTML or raw Astro source as the main content mechanism. M
 
 ## Global Header and Footer
 
-`global_content` stores singleton Header/Footer JSON documents with `draft`, `published`, and `unpublished` states and schema versions. Dedicated admin screens manage logos, display settings, navigation, dropdown links, CTA, contact information, repeated link groups, legal links, and visibility.
+`global_content` stores singleton Header/Footer JSON documents with `draft`, `published`, and `unpublished` states and schema versions. Dedicated admin screens manage logos, display settings, navigation, dropdown links, CTA, contact information, repeated link groups, legal links, and visibility. Header social preview rows for Facebook, Instagram, and YouTube are editable with blank URLs; blank rows are not persisted as fake destinations, while real URLs use the existing published Header/API integration. `frontend/src/components/SocialIcon.astro` renders the appropriate platform SVG for saved links and retains a text fallback for other platforms.
 
-Astro's layout fetches both documents on every SSR request with `cache: no-store`. Publishing therefore changes subsequent public responses without rebuilding or redeploying Astro. Draft/unpublished documents are not returned by public APIs. A valid `404` is treated as unpublished/missing content, not as permission to show stale mock content; only a network failure uses the design-preview fallback.
+Astro's layout fetches both documents on every SSR request with `cache: no-store`. Publishing therefore changes subsequent public responses without rebuilding or redeploying Astro. Draft/unpublished documents are not returned by public APIs. A valid `404` is treated as unpublished/missing content, not as permission to show stale mock content; only a network failure uses the design-preview fallback. Product detail pages use the homepage header/footer variants so they share the same global CMS documents and responsive behavior.
+
+## CMS media library picker
+
+The reusable MiniJinja field macros in `backend/resources/views/admin/media/field.html` add image controls to registered page sections, repeated content, Header/Footer logos, product images, and category images. `backend/public/media-picker.js` opens one shared dialog, loads `GET /admin/media/library`, and submits drag-and-drop or file-browser uploads to `POST /admin/media/library/upload` with the existing session CSRF token.
+
+Public URL fields (pages and Header/Footer) only select public assets and force Public uploads. Product/category media-ID fields retain support for authorized private assets; private files are never exposed through the public `/media/{id}` route. The library response contains presentation metadata only, not disk names or storage paths. Both the Media index and picker use `previewUrl`: Astro-owned `/images/...` previews use the optional non-secret `FRONTEND_URL` setting (locally `http://127.0.0.1:4321`; `frontend/astro.config.mjs` binds the dev server to the CMS host for same-site browser requests), while private thumbnails use authenticated inline `/admin/media/{id}/preview` responses. Stored public content URLs are not rewritten.
+
+## Product order requests
+
+Astro product detail pages post native Order Now forms through the same-origin `/order-requests` endpoint to `POST /api/v1/orders`. The backend requires name, email, and phone; the phone payload separates `phone_country_code` from the national number and defaults API requests without a prefix to `+1`. Server-side validation normalizes the complete phone to `+<country-code><national-digits>` before transactional storage. Product availability and price snapshots are read from SQLite in the backend; browser-supplied prices are ignored. The flow adds no cart or payment behavior. The reusable `product_detail` CMS template is loaded as `product-details`; its published sections provide editable labels, visibility, and ordering while the catalog remains authoritative for each product. Authenticated administrators can move orders through `processing` (shown as **In process**) and then `completed` using CSRF-protected `POST /admin/orders/{id}/status` requests; invalid transitions are rejected.
 
 ## Publishing and caching
 
-CMS writes occur in database transactions and add payloads to `content_versions`. Public page/global queries filter on `status = 'published'`; public section queries also exclude disabled sections. Dynamic product, cart, checkout, and unpublished content must not be aggressively cached. A production cache-invalidation policy for affected pages/listings, prices, and stock remains to be implemented and verified.
+CMS writes occur in database transactions and add payloads to `content_versions`. Public page/global queries filter on `status = 'published'`; public section queries also exclude disabled sections. Dynamic product, order-request, checkout, and unpublished content must not be aggressively cached. A production cache-invalidation policy for affected pages/listings, prices, and stock remains to be implemented and verified.
 
 ## Catalog behavior
 
@@ -93,12 +110,12 @@ CMS writes occur in database transactions and add payloads to `content_versions`
 
 - Admin routes require authentication and `users.is_admin = true`; new users default to non-administrator.
 - Web forms retain CSRF protection, session renewal, validation, and nested old-input preservation.
-- Public media is served only when `visibility = 'public'`; private/anonymous requests return `404`. Private downloads require the authenticated admin route.
+- Public media is served only when `visibility = 'public'`; private/anonymous requests return `404`. Private downloads and CMS inline previews require the authenticated admin route.
 - Public APIs use explicit response contracts, not complete model serialization. Database disk names, storage paths, and secrets are excluded.
 - CMS content is validated against registered schemas. Unknown fields, unsafe URL schemes, invalid types, and malformed JSON are rejected. Bare domains are normalized to HTTPS, and section validation errors retain field paths so the editor can highlight the exact input.
 
 ## Current status and remaining work
 
-The persistent local CMS, registered Homepage/Inventory editors, global Header/Footer, and Astro SSR integration are implemented and verified at application-test and live-smoke-test level. Orders and Users are read-only foundations only.
+The persistent local CMS, registered Homepage/Inventory/Product details editors, global Header/Footer, reusable media-library image picker, and Astro SSR integration are implemented and verified at application-test and live-smoke-test level. Browser-level picker verification remains pending. Product detail pages use the global layout and editable reusable template, and the authenticated CMS Orders screen lists submissions with In process and Completed actions. Users remains a read-only foundation.
 
-Product detail, cart/checkout/payment, enquiries, CSV, full customer/order administration, browser-level CMS testing, durable login throttling, production cache invalidation, production media/proxy checks, and deployment remain pending. No production deployment, commit, or push has been performed.
+Cart/payment checkout, enquiries, CSV, full customer/order administration, browser-level CMS testing, durable login throttling, production cache invalidation, production media/proxy checks, and deployment remain pending. No production deployment, commit, or push has been performed.

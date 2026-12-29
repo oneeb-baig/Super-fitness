@@ -134,8 +134,15 @@ async fn global_header_updates_are_public_only_when_published(
         .acting_as(&admin)
         .await
         .assert_ok()
-        .assert_see("Global Header");
-    app.get("/admin/footer").acting_as(&admin).await.assert_ok();
+        .assert_see("Global Header")
+        .assert_see("Choose from library")
+        .assert_see("content[logo_src]");
+    app.get("/admin/footer")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_see("Choose from library")
+        .assert_see("content[logo_src]");
     app.get("/admin/orders").acting_as(&admin).await.assert_ok();
     app.get("/admin/users").acting_as(&admin).await.assert_ok();
     db::table("global_content")
@@ -156,23 +163,65 @@ async fn global_header_updates_are_public_only_when_published(
         "logo_href": "/",
         "logo_visible": "true",
         "search_visible": "true",
-        "cta_visible": "false",
-        "cart_visible": "true"
+        "cta_visible": "false"
     });
     app.post("/admin/header/update")
         .acting_as(&admin)
         .json(json!({
             "content": content,
-            "items": [],
+            "items": [
+                {
+                    "group": "social_links",
+                    "label": "Facebook",
+                    "url": ""
+                }
+            ],
             "status": "published",
             "publication_action": "published"
         }))
         .await
         .assert_redirect();
-    app.get("/api/v1/header")
+    let published = app.get("/api/v1/header").await;
+    published.assert_ok();
+    let published_body = published.json();
+    assert_eq!(
+        published_body["document"]["logo_src"].as_str(),
+        Some("/images/logo-full.webp")
+    );
+    assert_eq!(
+        published_body["document"]["social_links"]
+            .as_array()
+            .map(Vec::len),
+        Some(0)
+    );
+
+    app.post("/admin/header/update")
+        .acting_as(&admin)
+        .json(json!({
+            "content": content,
+            "items": [
+                {
+                    "group": "social_links",
+                    "label": "Facebook",
+                    "url": "https://facebook.com/example"
+                }
+            ],
+            "status": "published",
+            "publication_action": "published"
+        }))
         .await
-        .assert_ok()
-        .assert_json_path("document.logo_src", "/images/logo-full.webp");
+        .assert_redirect();
+    let updated = app.get("/api/v1/header").await;
+    updated.assert_ok();
+    let updated_body = updated.json();
+    assert_eq!(
+        updated_body["document"]["social_links"][0]["label"].as_str(),
+        Some("Facebook")
+    );
+    assert_eq!(
+        updated_body["document"]["social_links"][0]["url"].as_str(),
+        Some("https://facebook.com/example")
+    );
 
     app.post("/admin/header/update")
         .acting_as(&admin)
@@ -207,7 +256,10 @@ async fn structured_page_editing_validates_and_protects_drafts(
         .acting_as(&admin)
         .await
         .assert_ok()
-        .assert_see("Ordered content sections");
+        .assert_see("Ordered content sections")
+        .assert_see("Choose from library")
+        .assert_see("data-media-picker-open")
+        .assert_see("sections[0][content][background_image]");
     let form = json!({
         "title": "Homepage",
         "slug": "home",
@@ -336,7 +388,7 @@ async fn page_creation_uses_a_registered_template_and_initial_sections(
 #[test]
 fn registered_templates_have_unique_typed_section_schemas() {
     let templates = app::cms::registry::templates();
-    assert_eq!(templates.len(), 2);
+    assert_eq!(templates.len(), 3);
     for template in templates {
         let mut keys = std::collections::BTreeSet::new();
         let mut types = std::collections::BTreeSet::new();
@@ -384,12 +436,39 @@ async fn seeded_cms_editors_render_registered_sections_and_repeaters(
         .acting_as(&admin)
         .await
         .assert_ok()
-        .assert_see("Main navigation");
+        .assert_see("Main navigation")
+        .assert_see("Social media preview links")
+        .assert_see("Facebook")
+        .assert_see("Instagram")
+        .assert_see("YouTube");
     app.get("/admin/footer")
         .acting_as(&admin)
         .await
         .assert_ok()
         .assert_see("Navigation columns");
+
+    let product_page: Option<IdRow> = db::table("pages")
+        .filter(col("slug").eq("product-details"))
+        .select(["id"])
+        .first()
+        .await?;
+    let product_page_id = product_page.expect("seeded product template page").id;
+    app.get("/admin/pages")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_see("Product details");
+    app.get(format!("/admin/pages/{product_page_id}/edit"))
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_see("Order form introduction")
+        .assert_see("Description fallback");
+    app.get("/api/v1/pages/product-details")
+        .await
+        .assert_ok()
+        .assert_json_path("templateId", "product_detail")
+        .assert_json_count_at("sections", 2);
     Ok(())
 }
 
@@ -638,14 +717,14 @@ async fn content_seed_is_idempotent_and_does_not_overwrite_edits(
 ) -> laravel::Result<()> {
     app::seeders::content::run().await?;
     assert_eq!(db::table("products").count().await?, 11);
-    assert_eq!(db::table("pages").count().await?, 2);
+    assert_eq!(db::table("pages").count().await?, 3);
     db::table("pages")
         .filter(col("slug").eq("home"))
         .update(values! { title: "Administrator title" })
         .await?;
     app::seeders::content::run().await?;
     assert_eq!(db::table("products").count().await?, 11);
-    assert_eq!(db::table("pages").count().await?, 2);
+    assert_eq!(db::table("pages").count().await?, 3);
     let row: Option<TitleRow> = db::table("pages")
         .filter(col("slug").eq("home"))
         .select(["title"])

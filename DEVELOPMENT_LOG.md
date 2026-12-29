@@ -128,3 +128,81 @@
 - Clarified quick-filter behavior: price/condition chips with `+` are suggestions, not active filters. Clear/Reset controls are shown only for active filters and use normal navigation instead of the AJAX region updater.
 - Verified the live API and rendered pages: Homepage shows `11 of 11` products, the price filter shows `7 of 7`, and the New filter shows `6 of 6`; the unfiltered quick-filter state has no Clear filters button.
 - Final verification passed all 42 backend tests, strict Clippy, locked compilation, formatting, Astro checks/build, `npm ls`, admin JavaScript syntax, and `npm audit` with zero vulnerabilities. Existing server processes were left running; no commit, push, deployment, or Git history operation was performed.
+
+## 2026-12-29 — CMS media-library image picker
+
+- Added reusable image controls to registered page sections and repeated content, Header/Footer logos, product images, and category images. The shared dialog supports library thumbnails, selection, removal, file browsing, and drag-and-drop upload without changing the existing CMS design system.
+- Added authenticated `GET /admin/media/library` and `POST /admin/media/library/upload` endpoints in `backend/src/admin/media.rs` and `backend/src/routes/web.rs`. Uploads reuse the existing media storage, image validation, session authentication, and CSRF middleware; responses exclude disk names and storage paths.
+- Public page/Header/Footer image fields only select public assets and force Public uploads. Product/category media-ID fields retain authorized private assets. Legacy public rows without a stored URL resolve `/media/{id}` against the backend origin rather than Astro.
+- Added `backend/public/media-picker.js`, `backend/public/media-picker.css`, and reusable MiniJinja macros in `backend/resources/views/admin/media/field.html`. No database schema or dependency changes were required.
+- Backend verification passed: `cargo fmt --check`, `cargo check --locked`, `cargo clippy --all-targets -- -D warnings`, and `cargo test --locked` with 44 tests (18 admin, 10 catalog, 12 CMS, 4 foundation), using the isolated in-memory test configuration.
+- Frontend verification passed: `npm run check` across 27 files with zero diagnostics, `npm run build`, `npm ls`, JavaScript syntax checks, and `npm audit` with zero vulnerabilities.
+- Browser-level image-picker and drag-and-drop testing remains pending. No persistent migration, commit, push, deployment, dependency upgrade, or Git history operation was performed.
+
+## 2026-12-29 — Media-picker thumbnail correction
+
+- Added the non-secret `FRONTEND_URL` backend setting (default example: `http://127.0.0.1:4321`) so the admin picker can preview Astro-owned `/images/...` assets without changing their stored content URLs or hardcoding a browser port.
+- Added authenticated inline `GET /admin/media/{id}/preview` responses for private media thumbnails; the existing `/admin/media/{id}/download` attachment route remains unchanged. Public `/media/{id}` visibility checks are unchanged.
+- Updated picker URL handling for backend-relative storage/media paths and corrected the camelCase MIME-type metadata display.
+- Regression coverage now checks Astro-owned previews, private inline previews, guest redirects, admin authorization, and storage-metadata protection. All 44 backend tests, formatting, locked compilation, and strict Clippy pass. Browser-level picker and drag-and-drop testing still requires the user after restarting the backend.
+
+## 2026-12-29 — Media grid and local Astro URL correction
+
+- Diagnosed two remaining causes from the screenshots and live probes: the Media index rendered raw `/images/...` paths on the backend origin, and the local Astro development server listens on `::1:4321`, so `FRONTEND_URL=http://127.0.0.1:4321` could not connect.
+- During the earlier diagnostic step, verified `http://localhost:4321/images/products/insignia-lying-leg-curl.webp` returns `200`, `image/webp`, and the real 13,460-byte file. No frontend assets were copied into backend storage.
+- Updated the Media index to use the same `previewUrl` presentation items as the picker, including authenticated inline previews for private assets, and corrected its camelCase template fields. Stored content URLs and database records were not changed.
+- Added rendered Media-index assertions to the existing regression test. Formatting, locked compilation, strict Clippy, and all 44 backend tests pass again. Browser verification still requires restarting the backend and reloading the CMS.
+
+## 2026-12-29 — Same-host Astro image delivery
+
+- Headless Chrome showed that the development server rejects cross-site image subresources with `403 Cross-origin request blocked`; the browser sends `Sec-Fetch-Site: cross-site` but no `Origin` header for these no-CORS image requests, so `security.allowedDomains` cannot authorize them.
+- Set `frontend/astro.config.mjs` to `server.host = '127.0.0.1'` and `FRONTEND_URL=http://127.0.0.1:4321`, matching the CMS host. This preserves Astro's security middleware and changes only local development listener configuration; production Node SSR, Nginx, caching, and performance settings are untouched.
+- Verified the actual running Astro development server in headless Chrome: `http://127.0.0.1:4321/images/products/insignia-lying-leg-curl.webp` loaded successfully with `naturalWidth=320` and `naturalHeight=240`. The full CMS picker test still requires the backend restart and browser refresh.
+
+## 2026-12-29 — Compact Media library grid
+
+- Updated the admin Media index to a scoped responsive grid with 1, 2, 3, 4, and 5 columns at increasing breakpoints, 7rem thumbnails, compact card bodies, and ellipsized long URLs. The public Astro frontend and production performance configuration were not changed.
+- Verified computed Chrome layouts at 500, 800, 1100, and 1400 pixels: 2, 3, 4, and 5 columns respectively, with 112px thumbnail heights. The full backend suite passes again with 44 tests.
+
+## 2026-12-29 — Admin product taxonomy names
+
+- Updated the admin product inventory query to eager-load `category`, `brand`, and `condition` relationships, and changed the list template to display their names instead of numeric foreign-key IDs. This avoids per-product relationship queries and does not change public APIs or database records.
+- Extended the existing product regression test to verify `Strength / Technogym` and `Condition Test Condition` render while the old numeric category/brand label is absent. Formatting, locked compilation, strict Clippy, and all 44 backend tests pass.
+
+## 2026-12-29 — Header social preview editing
+
+- Confirmed the stored Header had an empty `social_links` array; the Facebook, Instagram, and YouTube icons are hardcoded preview SVGs, not saved destinations. No real social URLs were invented or recovered from the database.
+- The Header CMS now displays editable Facebook, Instagram, and YouTube preview rows with blank URL fields when social visibility is enabled. Existing rows and old validation input are preserved, and the form explains that blank rows are not saved.
+- Blank Header social rows are excluded when saving, while valid URLs continue through the existing global-content, public API, and Astro integration. No database migration, schema change, frontend change, or production performance change was made. Regression tests cover the visible preview rows, blank-row filtering, and valid URL persistence; all 44 backend tests pass.
+
+## 2026-12-29 — Social platform icons in saved Header links
+
+- Confirmed saved Facebook, Instagram, and YouTube links were rendering their labels as text because `Header.astro` used the label as the anchor contents. Added `frontend/src/components/SocialIcon.astro` with the existing platform SVGs and a text fallback for unknown platforms, and updated the saved-link renderer without changing any URLs.
+- Verified the live development HTML contains all three SVG icons with the original `href` values, and visually checked a Chrome screenshot. `npm run check` passes across 28 files and `npm run build` passes. The separate production SSR process on port 4322 still needs a restart to load the new bundle; no Lighthouse or production performance score was measured.
+
+## 2026-12-29 — Navbar hover feedback
+
+- Moved the Homepage navbar hover-color rule outside the reduced-motion media query and extended it to pending `<span>` items. About and View Invoice remain pending items with no fake destination, while links and pending items now receive the same red hover color.
+- Verified actual Chrome hover behavior with reduced motion enabled: every navbar item changed from `rgb(17, 17, 17)` to `rgb(214, 0, 0)`, including About and View Invoice. `npm run check` passes across 28 files and the production build passes. The production SSR process on port 4322 still requires a restart to load the new bundle.
+
+## 2026-12-29 — Product details and no-payment order requests
+
+- Replaced disabled product View controls with SSR `/products/{slug}` pages showing gallery images, description, specifications, price, availability, and SEO metadata. A native `<details>` Order Now control reveals a name/email/phone/notes form without adding a client-side framework or cart script.
+- Added `POST /api/v1/orders` with validation, a 10-per-minute client throttle, honeypot protection, published/available-product checks, and transactional database-side product/price snapshots. The existing `orders` and `order_items` tables already contained phone, notes, and snapshot fields, so no migration was run.
+- Removed static cart preview markup, styles, cart types, and the Header CMS cart toggle. The authenticated CMS Orders screen now lists submitted customer details, notes, products, quantities, and totals without payment actions.
+- Verification passed: `cargo fmt --check`, `cargo check --locked`, strict Clippy, and 47 backend tests; Astro checks passed across 31 files and the production build passed. An isolated production SSR server on port 4323 with a temporary SQLite database verified a real `303` success redirect/order number and invalid-email rendering with preserved values and field errors. Temporary processes were stopped and the normal build was restored. The separate production SSR process on port 4322 still needs a restart; no Lighthouse score was measured.
+
+## 2026-12-29 — Required order phone and validation
+
+- Made phone required and split the form into a country-code input defaulting to USA `+1` and a national-number input. Added native constraints and complete backend validation for required fields, country-code syntax, national-number characters, digit limits, and the USA/Canada 10-digit rule. Removed the “No payment is taken online.” sentence from the public form introduction.
+- Normalized accepted phones to `+<country-code><national-digits>` for storage. `phone_country_code` accepts the `country_code` API alias and defaults to `+1` for national-only API requests. No database migration was required.
+- Full verification passed: formatting, locked compilation, strict Clippy, and 48 backend tests (18 admin, 10 catalog, 12 CMS, 4 foundation, 4 order-request). Astro checks passed across 31 files with zero diagnostics and the normal production build passed.
+- Isolated production SSR testing with temporary SQLite verified a real `303` success for `phone_country_code=+1` and `phone=202 555 0147`, plus rejection of `123456789` with `Enter a valid 10-digit USA/Canada phone number.` and preserved form values. No order was submitted to the persistent database. After approval, the normal backend on port 8000 and production SSR on port 4322 were restarted; safe invalid-request smoke checks confirmed `422` backend validation instead of `404` and a production SSR error redirect with the phone error and preserved values.
+
+## 2026-12-29 — Product details CMS template and order status actions
+
+- Switched product detail pages from compact header/footer variants to the main global Header/Footer. Added the reusable `product_detail` CMS template with `product_summary` and `product_information` sections; live product data remains dynamic for each `/products/{slug}` page.
+- Ran the existing idempotent seeder to add the missing `product-details` page and its two sections without a migration or overwriting administrator edits. The template is available under **CMS → Pages → Product details → Edit sections**.
+- Added authenticated, CSRF-protected `POST /admin/orders/{id}/status` actions for **In process** (`processing`) and **Completed** (`completed`), with allowed-transition validation and no payment/refund behavior.
+- Verification passed: formatting, locked compilation, strict Clippy, and 49 backend tests (18 admin, 10 catalog, 12 CMS, 4 foundation, 5 order-request). Astro checks passed across 31 files with zero diagnostics and the production build passed.
+- Isolated production SSR and Chrome verified the global layout, both CMS sections, dynamic product content, and desktop/mobile rendering without horizontal page overflow. Temporary verification processes were stopped. After approval, the normal backend and production SSR processes were restarted; production checks returned `200` for the template API and product page, confirmed the global layout and both CMS sections, and rejected a guest status request with `403` without changing an order.

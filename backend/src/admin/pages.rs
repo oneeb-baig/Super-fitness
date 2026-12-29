@@ -641,6 +641,7 @@ fn resolve_slug(slug: Option<&str>, title: &str, template_id: Option<&str>) -> S
         .or_else(|| match template_id {
             Some("home") => Some("home".to_owned()),
             Some("inventory") => Some("inventory".to_owned()),
+            Some("product_detail") => Some("product-details".to_owned()),
             _ => None,
         })
         .unwrap_or_else(|| slugify(title))

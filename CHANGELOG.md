@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Product details CMS template and order fulfilment actions
+
+- Product detail pages now use the main global Header and Footer rather than compact variants. The reusable **Product details** template is registered in CMS Pages with editable `product_summary` and `product_information` sections; each page still receives live data from its product slug.
+- Added the idempotent Product details template/page seed (`product-details`) without a database migration or overwriting administrator edits. The template controls reusable labels, section visibility, and ordering while preserving product-specific content and SEO.
+- Added authenticated, CSRF-protected `POST /admin/orders/{id}/status` actions. Administrators can move pending/confirmed requests to **In process** (`processing`) and then **Completed** (`completed`); invalid transitions and invalid statuses are rejected. No payment or refund behavior was added.
+- Verification passed: 49 backend tests, strict formatting/check/Clippy, Astro checks across 31 files, and the production build. Isolated production SSR and Chrome checks confirmed the global layout, both template sections, dynamic product content, and desktop/mobile rendering. The normal backend and SSR processes were restarted with these changes; read-only production checks confirmed the template API and global product layout, while a guest status request was rejected with `403` and no order was changed.
+
+### Product details and no-payment order requests
+
+- Added SSR `/products/{slug}` pages with product galleries, descriptions, specifications, availability, pricing, and product-specific SEO metadata. Product View controls now link to these pages.
+- Added a native Order Now disclosure and same-origin Astro form endpoint for name, email, required phone, and optional notes. The country-code field defaults to USA `+1`; native constraints check required fields and phone syntax, while backend validation enforces the complete country-specific rules, including USA/Canada 10-digit numbers. Validation errors preserve submitted values and reopen the form; successful submissions show an order reference. Stored phones are normalized without spaces or punctuation. No cart or payment behavior was added.
+- Added validated, throttled `POST /api/v1/orders` creation using the existing `orders` and `order_items` tables. Product and price snapshots come from published database rows in a transaction; no migration was required.
+- Removed static cart preview markup, styles, types, and the Header CMS cart toggle. The authenticated CMS Orders screen now displays submitted customer details, notes, products, quantities, and totals without payment actions. Removed the order-form statement about no online payment from the public form introduction.
+- Verification passed: 48 backend tests, strict formatting/check/Clippy, Astro checks across 31 files, and the production build. Isolated production SSR testing with temporary SQLite verified success and validation-error flows, including valid `+1` / `202 555 0147` submission and rejection of `123456789` with field preservation. The normal backend and production SSR processes on ports 8000 and 4322 were then restarted with the current build; safe invalid-request smoke checks returned validation errors instead of `Not Found`, with preserved form values and no persistent test order. No Lighthouse score was measured.
+
+### CMS media-library image picker
+
+- Added reusable image controls to page sections and repeated content, Header/Footer logos, product images, and category images. Administrators can choose a library thumbnail, remove the current selection, browse for a file, or drag and drop a new image.
+- Added authenticated `GET /admin/media/library` and `POST /admin/media/library/upload` JSON endpoints using the existing media storage, validation, sessions, and CSRF middleware. Public page/Header/Footer fields accept only public media; product/category media-ID fields retain authorized private assets.
+- Added picker styling and regression coverage for admin-only access, private-media metadata protection, upload responses, and editor markup. No database schema or dependency changes were required.
+- Fixed media-library thumbnails for Astro-owned `/images/...` assets using the optional `FRONTEND_URL` setting, and added authenticated inline `/admin/media/{id}/preview` responses for private media. Stored content URLs and public media visibility checks were not changed.
+- Updated the Media index to use the same preview URLs as the picker, including private inline previews, and set the local Astro/CMS host consistently to `127.0.0.1` so Astro 7 permits the browser image requests. Added rendered-index regression coverage. Headless Chrome verified the real WebP loads at `320×240`; the full CMS browser test requires a backend restart. Production SSR and performance configuration were not changed.
+- Made the admin Media index compact and responsive with up to five cards per desktop row, 112px thumbnails, compact card bodies, and truncated long URLs. Chrome breakpoint checks confirmed 2/3/4/5 columns at 500/800/1100/1400px; all 44 backend tests pass. This is admin-only and does not affect public-site performance.
+- Updated the admin product inventory to show category, brand, and condition names instead of numeric IDs, using eager-loaded model relationships without per-product queries. Added regression coverage for the rendered names and removal of the old ID label; all 44 backend tests pass.
+- Added editable Facebook, Instagram, and YouTube preview rows to the Header CMS with blank URL fields. Blank rows are not saved as fake links; valid URLs use the existing published Header integration. Regression tests cover preview rendering, blank-row filtering, and valid URL persistence. No database or frontend changes were required.
+- Restored Facebook, Instagram, and YouTube SVG icons for saved social links in the Astro Header while preserving their URLs and accessible labels. Added a reusable `SocialIcon.astro` component with a text fallback for other platforms. Live HTML and a Chrome screenshot verified the icons; Astro checks passed across 28 files and the production build passed.
+- Fixed Homepage navbar hover colors for both links and pending items, including About and View Invoice. The rule now works with reduced motion enabled without adding fake destinations. Chrome hover verification passed for every navbar item; Astro checks and production build pass.
+- Verified formatting, locked compilation, strict Clippy, and 48 Rust tests (18 admin, 10 catalog, 12 CMS, 4 foundation, 4 order-request). Astro checks passed across 31 files with zero diagnostics; production build, `npm ls`, JavaScript syntax checks, and `npm audit` passed with zero vulnerabilities. Browser-level picker testing remains pending. No commit, push, production migration, or deployment was performed.
+
 ### Homepage all-product catalog and filter resets
 
 - Added `inventory_preview.limit = 0` support for showing all published products and set the current Homepage to that value with a new content-version record.

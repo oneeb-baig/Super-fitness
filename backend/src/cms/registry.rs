@@ -254,8 +254,57 @@ fn inventory_template() -> TemplateDefinition {
     }
 }
 
+fn product_detail_template() -> TemplateDefinition {
+    TemplateDefinition {
+        template_id: "product_detail".to_owned(),
+        name: "Product details".to_owned(),
+        slug: "/products/{slug}".to_owned(),
+        schema_version: 1,
+        sections: vec![
+            section(
+                "product_summary",
+                "product_summary",
+                "Product summary and order request",
+                vec![
+                    field("eyebrow", "Eyebrow (optional)", "text", false),
+                    field("empty_image_text", "Empty image message", "text", true),
+                    field("order_title", "Order form title", "text", true),
+                    field("order_intro", "Order form introduction", "textarea", true),
+                    field("order_button_label", "Order button label", "text", true),
+                    field(
+                        "order_success_message",
+                        "Order success message",
+                        "text",
+                        true,
+                    ),
+                ],
+                vec![],
+            ),
+            section(
+                "product_information",
+                "product_information",
+                "Description and specifications",
+                vec![
+                    field("description_heading", "Description heading", "text", true),
+                    field(
+                        "description_fallback",
+                        "Description fallback",
+                        "textarea",
+                        false,
+                    ),
+                ],
+                vec![],
+            ),
+        ],
+    }
+}
+
 pub fn templates() -> Vec<TemplateDefinition> {
-    vec![homepage_template(), inventory_template()]
+    vec![
+        homepage_template(),
+        inventory_template(),
+        product_detail_template(),
+    ]
 }
 
 pub fn template(template_id: &str) -> Option<TemplateDefinition> {
@@ -563,6 +612,46 @@ pub fn initial_sections(template_id: &str) -> Vec<(String, String, i64, bool, Va
                 ]),
             ),
         ],
+        "product_detail" => vec![
+            (
+                "product_summary".to_owned(),
+                "product_summary".to_owned(),
+                0,
+                true,
+                object(vec![
+                    ("eyebrow", string("")),
+                    (
+                        "empty_image_text",
+                        string("No image is available for this product."),
+                    ),
+                    ("order_title", string("Request this product")),
+                    (
+                        "order_intro",
+                        string(
+                            "Send your details and our team will contact you to confirm the order.",
+                        ),
+                    ),
+                    ("order_button_label", string("Order Now")),
+                    (
+                        "order_success_message",
+                        string("Thank you — your order request has been received."),
+                    ),
+                ]),
+            ),
+            (
+                "product_information".to_owned(),
+                "product_information".to_owned(),
+                1,
+                true,
+                object(vec![
+                    ("description_heading", string("Description")),
+                    (
+                        "description_fallback",
+                        string("Contact Super Fitness for more information about this product."),
+                    ),
+                ]),
+            ),
+        ],
         _ => Vec::new(),
     }
 }
@@ -612,7 +701,6 @@ pub fn global_definitions() -> Vec<GlobalDefinition> {
                 field("cta_label", "CTA label", "text", false),
                 field("cta_url", "CTA URL", "url", false),
                 field("cta_visible", "Show CTA", "boolean", true),
-                field("cart_visible", "Show cart", "boolean", true),
                 field(
                     "social_visible",
                     "Show social preview links",

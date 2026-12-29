@@ -8,6 +8,11 @@ laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
+        .with_config(|config, env| {
+            config.set(crate::FrontendConfig {
+                url: env.get("FRONTEND_URL"),
+            });
+        })
         .with_auth(|auth, config| {
             auth.session::<model::Users<User>>();
             auth.remember_for(config.session.lifetime);

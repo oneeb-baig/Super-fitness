@@ -92,6 +92,7 @@ pub struct UploadProductImageInput {
 
 pub async fn index() -> laravel::Result<View> {
     let products = Product::query()
+        .with((Product::category, Product::brand, Product::condition))
         .order_by(Product::created_at.desc())
         .order_by(Product::id.desc())
         .get()

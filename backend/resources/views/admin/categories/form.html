@@ -1,4 +1,5 @@
 {% extends "layouts.admin" %}
+{% import "admin.media.field" as media_fields %}
 {% set editing = category is not none %}
 {% block title %}{{ 'Edit category' if editing else 'New category' }}{% endblock %}
 {% block heading %}{{ 'Edit category' if editing else 'New category' }}{% endblock %}
@@ -30,14 +31,15 @@
                 <textarea id="subtitle" name="subtitle" rows="3" maxlength="2000" class="admin-input">{{ old('subtitle', category.subtitle if editing else '') }}</textarea>
                 {% if error('subtitle') %}<p class="admin-error">{{ error('subtitle') }}</p>{% endif %}
             </div>
-            <div class="md:col-span-2">
+            <div class="md:col-span-2 media-field" data-media-field data-media-mode="id">
                 <label for="image_media_id" class="admin-label">Category image</label>
-                <select id="image_media_id" name="image_media_id" class="admin-input {% if error('image_media_id') %}border-red-500{% endif %}">
+                <select id="image_media_id" name="image_media_id" class="admin-input {% if error('image_media_id') %}border-red-500{% endif %}" data-media-input>
                     <option value="">No image</option>
                     {% for asset in media_assets %}
                         <option value="{{ asset.id }}" {% if old('image_media_id', category.image_media_id if editing else '')|string == asset.id|string %}selected{% endif %}>Media #{{ asset.id }} · {{ asset.visibility }}{% if asset.public_url %} · {{ asset.public_url }}{% endif %}</option>
                     {% endfor %}
                 </select>
+                {{ media_fields.picker_controls() }}
                 <p class="admin-hint">Private media remains protected by the media module.</p>
                 {% if error('image_media_id') %}<p class="admin-error">{{ error('image_media_id') }}</p>{% endif %}
             </div>

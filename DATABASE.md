@@ -29,7 +29,7 @@ Applied migrations must not be edited or renamed. New schema changes require new
 
 ### `media_assets`
 
-Stores `id`, `disk`, unique `path`, `visibility`, `mime_type`, nullable `public_url`, `size_bytes`, and timestamps. Public API queries include only `visibility = 'public'`. Disk and path are internal and excluded from public contracts. Private assets require the local disk and no public URL. Administrative deletion checks references and uses transactional/file-restoration safeguards.
+Stores `id`, `disk`, unique `path`, `visibility`, `mime_type`, nullable `public_url`, `size_bytes`, and timestamps. Public API queries include only `visibility = 'public'`. Disk and path are internal and excluded from public contracts. Private assets require the local disk and no public URL. Administrative deletion checks references and uses transactional/file-restoration safeguards. The CMS image picker reads and writes this existing table through authenticated endpoints; it requires no schema change.
 
 ### `categories`, `brands`, and `conditions`
 
@@ -87,11 +87,11 @@ Users retain `is_admin` default `false` and now also have `role` (default `custo
 
 `orders` provides customer/contact snapshots, fulfilment and shipping fields, notes, order/payment statuses, integer minor-unit subtotal/shipping/tax/total, currency, and timestamps. `order_items` provides order/product references plus historical SKU, product name, unit price, quantity, and line-total snapshots.
 
-These tables contain no fake orders, payment records, or customer accounts. Cart, checkout, order creation, and order management remain later phases.
+These tables contain no fake orders, payment records, or customer accounts. Product order requests now use the existing `orders` and `order_items` tables transactionally, including required customer contact details and historical product/price snapshots. New order requests require a phone, stored as a normalized `+<country-code><national-digits>` value; the frontend country-code field defaults to `+1`. Notes remain optional. No schema migration was required. Authenticated administrators can move requests from `pending_review` or `confirmed` to `processing` (shown as **In process**) and then to `completed` through the CSRF-protected admin status route; invalid transitions are rejected. Cart, payment checkout, and full order management remain later phases.
 
 ## Seeding and idempotency
 
-`backend/database/seeders/content.rs` imports the existing 11 mock products, nine brands, eight categories, four conditions, Homepage, Inventory, Header, and Footer. Existing `/images/...` references are preserved. Missing required mock fields receive deterministic values; public counts are derived from database records rather than copied from hardcoded totals.
+`backend/database/seeders/content.rs` imports the existing 11 mock products, nine brands, eight categories, four conditions, Homepage, Inventory, Product details, Header, and Footer. Existing `/images/...` references are preserved. Missing required mock fields receive deterministic values; public counts are derived from database records rather than copied from hardcoded totals.
 
 The initial import runs transactionally and writes a `cms_seed_version` marker. Later runs only register newly added templates and initialize their pages; they do not recreate existing sections or overwrite administrator edits. Running the seeder repeatedly does not create duplicates.
 
@@ -100,8 +100,9 @@ The initial import runs transactionally and writes a `cms_seed_version` marker. 
 - Public product, page, and global-content queries require `status = 'published'`.
 - Draft/unpublished records and disabled sections are not exposed publicly.
 - Private media is excluded by database joins and by the media-serving route; anonymous private requests return `404`.
+- Astro-owned `/images/...` references remain stored as frontend-relative URLs. `FRONTEND_URL` affects only admin Media-index and picker preview presentation and does not rewrite database content.
 - Public responses use explicit contracts and never expose disk names, storage paths, session secrets, or administrative data.
 
 ## Verification
 
-The current suite passes formatting, locked compilation, strict Clippy, and 42 Rust tests (16 admin, 10 catalog, 12 CMS, 4 foundation). CMS tests cover registration, creation/editing, typed schemas, ordering, visibility, draft protection, global updates, idempotent seeding, permissions through existing admin middleware, and nested old-input preservation. See `PROJECT_STATUS.md` and `DEVELOPMENT_LOG.md` for command results and remaining work.
+The current suite passes formatting, locked compilation, strict Clippy, and 49 Rust tests (18 admin, 10 catalog, 12 CMS, 4 foundation, 5 order-request). CMS tests cover registration, creation/editing, typed schemas, ordering, visibility, draft protection, global updates, idempotent seeding, permissions through existing admin middleware, nested old-input preservation, and media-picker access, upload, Astro-preview, and authenticated private-preview behavior. Order tests cover snapshots, CMS rendering and status actions, CSRF and transition validation, required-phone and country-code validation, phone normalization, draft/unavailable rejection, honeypot input, and call-for-price requests. See `PROJECT_STATUS.md` and `DEVELOPMENT_LOG.md` for command results and remaining work.

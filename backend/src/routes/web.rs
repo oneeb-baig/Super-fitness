@@ -49,6 +49,7 @@ pub fn routes(route: &mut Router) {
             route.get("/footer", global_content::footer);
             route.post("/footer/update", global_content::update_footer);
             route.get("/orders", orders::index);
+            route.post("/orders/{id}/status", orders::update_status);
             route.get("/users", users::index);
             route.get("/pages", pages::index);
             route.get("/pages/create", pages::create);
@@ -57,6 +58,9 @@ pub fn routes(route: &mut Router) {
             route.put("/pages/{id}/update", pages::update);
             route.post("/pages/{id}/delete", pages::destroy);
             route.get("/media", media::index);
+            route.get("/media/library", media::library);
+            route.post("/media/library/upload", media::store_library_upload);
+            route.get("/media/{id}/preview", media::preview);
             route.get("/media/{id}/download", media::download);
             route.post("/media", media::store);
             route.post("/media/{id}/delete", media::destroy);

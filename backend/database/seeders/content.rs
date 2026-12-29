@@ -497,10 +497,10 @@ async fn ensure_template(template: &registry::TemplateDefinition) -> laravel::Re
 }
 
 async fn ensure_page(template: &registry::TemplateDefinition) -> laravel::Result<()> {
-    let slug = if template.template_id == "home" {
-        "home"
-    } else {
-        template.slug.trim_start_matches('/')
+    let slug = match template.template_id.as_str() {
+        "home" => "home",
+        "product_detail" => "product-details",
+        _ => template.slug.trim_start_matches('/'),
     };
     if id_by("pages", "slug", slug).await?.is_some() {
         return Ok(());
@@ -581,7 +581,6 @@ fn header_document() -> laravel::broadcast::__serde_json::Value {
         ("cta_label", cms::string("SUBSCRIBE")),
         ("cta_url", cms::string("")),
         ("cta_visible", Value::from(true)),
-        ("cart_visible", Value::from(true)),
         ("social_visible", Value::from(true)),
         (
             "navigation",

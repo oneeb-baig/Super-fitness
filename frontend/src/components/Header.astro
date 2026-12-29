@@ -1,5 +1,6 @@
 ---
 import { cmsBoolean, cmsItems, cmsText, type CmsRecord } from '../utils/cms';
+import SocialIcon from './SocialIcon.astro';
 
 interface Props {
   variant?: 'compact' | 'homepage' | 'inventory';
@@ -16,7 +17,6 @@ const adminLoginUrl = import.meta.env.PUBLIC_ADMIN_URL ??
 const hasDocument = content !== undefined;
 const text = (key: string, fallback = '') => cmsText(content, key, fallback);
 const enabled = (key: string, fallback = true) => contentMissing ? false : cmsBoolean(content, key, fallback);
-const cartCount = 0;
 const logoSrc = text('logo_src', '/images/logo-full.webp');
 const logoAlt = text('logo_alt', 'Super Fitness New and Used Gym Equipment');
 const logoHref = text('logo_href', '/');
@@ -25,7 +25,6 @@ const searchVisible = enabled('search_visible');
 const searchAction = text('search_url', '/inventory');
 const searchPlaceholder = text('search_placeholder', 'Search Products Here..');
 const searchParam = text('search_param', 'q');
-const cartVisible = enabled('cart_visible');
 const socialVisible = enabled('social_visible');
 const ctaVisible = enabled('cta_visible');
 const ctaLabel = text('cta_label', 'SUBSCRIBE');
@@ -60,7 +59,7 @@ const itemBool = (item: CmsRecord, key: string, fallback = true) => typeof item[
 {!contentMissing && variant === 'homepage' && (
   <header class="home-header">
     <div class="container-sf home-header-top">
-      {logoVisible && <a class="home-logo" href={logoHref} aria-label="Super Fitness home"><img src={logoSrc} alt={logoAlt} width="299" height="99" /></a>}
+      {logoVisible && <a class="home-logo" href={logoHref} aria-label="Super Fitness home"><img src={logoSrc} alt={logoAlt} width="299" height="99" loading="eager" decoding="async" /></a>}
       {searchVisible && <form class="home-header-search home-header-search-desktop" action={searchAction} method="get" role="search"><label class="sr-only" for="home-header-search-desktop">Search products</label><input id="home-header-search-desktop" name={searchParam} type="search" placeholder={searchPlaceholder} /></form>}
       <div class="home-header-actions">
         {showAdmin && (
@@ -78,8 +77,11 @@ const itemBool = (item: CmsRecord, key: string, fallback = true) => typeof item[
             <span class="home-social-icon" role="img" title="Instagram preview" aria-label="Instagram preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle></svg></span>
             <span class="home-social-icon" role="img" title="YouTube preview" aria-label="YouTube preview"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 7.2a2.8 2.8 0 0 0-2-2C17.7 4.8 12 4.8 12 4.8s-5.7 0-7.5.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .5 4.8 2.8 2.8 0 0 0 2 2c1.8.4 7.5.4 7.5.4s5.7 0 7.5-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.5-4.8ZM10 15.2V8.8l5.5 3.2L10 15.2Z" /></svg></span>
           </div>
-        ) : socialLinksVisible && <div class="home-socials">{socialLinks.map((item) => <a class="home-social-icon" href={itemText(item, 'url')} aria-label={itemText(item, 'label')}>{itemText(item, 'label')}</a>)}</div>}
-        {cartVisible && <span class="home-cart" role="img" title="Cart preview" aria-label={`Cart preview: ${cartCount} items`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg><span aria-hidden="true">{cartCount}</span></span>}
+        ) : socialLinksVisible && <div class="home-socials">{socialLinks.map((item) => {
+          const label = itemText(item, 'label');
+          const url = itemText(item, 'url');
+          return <a class="home-social-icon" href={url} aria-label={label || 'Social link'}><SocialIcon label={label} url={url} /></a>;
+        })}</div>}
       </div>
     </div>
     {searchVisible && <div class="container-sf home-header-search-mobile-wrap"><form class="home-header-search home-header-search-mobile" action={searchAction} method="get" role="search"><label class="sr-only" for="home-header-search-mobile">Search products</label><input id="home-header-search-mobile" name={searchParam} type="search" placeholder={searchPlaceholder} /></form></div>}
@@ -100,10 +102,9 @@ const itemBool = (item: CmsRecord, key: string, fallback = true) => typeof item[
 
 {!contentMissing && variant === 'inventory' && (
   <header class="inventory-mobile-header"><div class="container-sf home-header-top">
-    {logoVisible && <a class="home-logo" href={logoHref} aria-label="Super Fitness home"><img src={logoSrc} alt={logoAlt} width="299" height="99" /></a>}
+    {logoVisible && <a class="home-logo" href={logoHref} aria-label="Super Fitness home"><img src={logoSrc} alt={logoAlt} width="299" height="99" loading="eager" decoding="async" /></a>}
     <div class="home-header-actions">
       {ctaVisible && <span class="home-subscribe" aria-disabled={!ctaUrl} title="Email signup preview">{ctaLabel || 'Subscribe'}</span>}
-      {cartVisible && <span class="home-cart" role="img" title="Cart preview" aria-label={`Cart preview: ${cartCount} items`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg><span aria-hidden="true">{cartCount}</span></span>}
     </div>
   </div></header>
 )}
@@ -112,11 +113,10 @@ const itemBool = (item: CmsRecord, key: string, fallback = true) => typeof item[
   <header class="site-header">
     <div class="ticker" role="group" aria-label="New, demo, as-is, and rare and clearance equipment"><div class="ticker-track">NEW &nbsp;•&nbsp; DEMO &nbsp;•&nbsp; AS-IS &nbsp;•&nbsp; RARE &amp; CLEARANCE &nbsp;•&nbsp; NEW &nbsp;•&nbsp; DEMO &nbsp;•&nbsp; AS-IS &nbsp;•&nbsp; RARE &amp; CLEARANCE</div></div>
     <div class="container-sf header-inner">
-      {logoVisible && <a class="logo-link" href={logoHref} aria-label="Super Fitness home"><img src={logoSrc} alt={logoAlt} width="299" height="99" /></a>}
+      {logoVisible && <a class="logo-link" href={logoHref} aria-label="Super Fitness home"><img src={logoSrc} alt={logoAlt} width="299" height="99" loading="eager" decoding="async" /></a>}
       <nav class="desktop-nav" aria-label="Primary navigation">{compactItems.filter((item) => itemBool(item, 'visible')).map((item) => <a href={itemText(item, 'url') || undefined}>{itemText(item, 'label')}</a>)}</nav>
       <div class="header-actions">
         {searchVisible && <form class="header-search" action={searchAction} method="get" role="search"><label class="sr-only" for="site-search">Search inventory</label><input id="site-search" name={searchParam} type="search" placeholder={searchPlaceholder} /><button type="submit" aria-label="Search inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></form>}
-        {cartVisible && <span class="cart-indicator" role="img" title="Cart preview" aria-label={`Cart preview: ${cartCount} items`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg><span aria-hidden="true">{cartCount}</span></span>}
       </div>
     </div>
   </header>

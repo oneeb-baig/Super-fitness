@@ -17,14 +17,15 @@ A custom marketplace and inventory-management application for new, demo, used, a
 - Phase 2.1 catalog APIs, filtering, sorting, pagination, disjunctive facets, publication checks, and public/private media protections are implemented and tested.
 - Phase 2.2 administrator authentication, authorization, CSRF/session handling, product/taxonomy/settings/media management, and transactional media safeguards are implemented.
 - The CMS now includes the requested sidebar structure: Dashboard, Products, Categories, Brands, Conditions, Pages, Header, Footer, Orders, Users, and Settings. Media remains available as a utility entry.
-- Homepage and Inventory are registered, section-based CMS pages. The editor supports typed fields, ordered sections, visibility, drafts, publishing, unpublishing, SEO metadata, validation, and nested old-input preservation.
+- Homepage, Inventory, and Product details are registered, section-based CMS pages. The editor supports typed fields, ordered sections, visibility, drafts, publishing, unpublishing, SEO metadata, validation, and nested old-input preservation.
 - The Homepage (`/`) includes an accessible admin-login icon. Local development derives the backend login URL from the local API setting; production uses the same-origin `/login` proxy. `PUBLIC_ADMIN_URL` can override the destination explicitly.
 - CMS URL fields accept local paths, `tel:`, `mailto:`, and HTTPS URLs. Bare domains such as `mis.technotch.dev` are normalized to `https://mis.technotch.dev`; invalid section fields now show a red border and an inline error message.
 - Homepage inventory previews support `limit = 0` for all published products; the current local Homepage is set to `0`. Positive values limit the preview. Quick-filter chips are suggestions, while Clear/Reset filters appears only for active filters and uses normal navigation.
-- Global Header and Footer documents are managed through dedicated CMS screens and fetched by Astro on every SSR request. Published changes do not require an Astro rebuild.
+- Global Header and Footer documents are managed through dedicated CMS screens and fetched by Astro on every SSR request. Published changes do not require an Astro rebuild. The Header CMS shows editable Facebook, Instagram, and YouTube preview rows with blank URLs; blank rows are not saved as fake links, and real URLs use the existing published Header integration. Saved social links render the appropriate platform SVG icons, with a text fallback for other platforms.
+- CMS image fields include a reusable media-library picker with thumbnails, removal, drag-and-drop upload, CSRF-protected uploads, and visibility handling. Public page/Header/Footer fields accept public media; product/category media-ID fields retain authorized private assets. Astro-owned `/images/...` previews in both the Media index and picker use the optional `FRONTEND_URL`; private previews use the authenticated inline `/admin/media/{id}/preview` route.
 - Persistent local SQLite is configured at `backend/storage/app/database.sqlite`. Seven forward migrations have been applied locally, and the idempotent seeder imports the existing 11 mock products, taxonomy, conditions, page content, Header, and Footer without duplicating records or overwriting later administrator edits.
 - Astro uses the real backend API through the existing catalog/content service layer. Mock data remains only as a network-failure fallback; valid empty responses, missing pages, and draft/unpublished responses do not fall back to stale mock content.
-- Orders and Users are read-only foundations for later phases. No sample orders, payments, customer accounts, or fake checkout behavior were created.
+- Product detail pages and no-payment order requests are implemented, with submissions listed in the authenticated CMS Orders screen. Users remains a read-only foundation; no sample payments, customer accounts, cart, or fake checkout behavior were created.
 
 ## Development setup
 
@@ -55,7 +56,7 @@ cargo run --locked -- db:seed
 cargo run --locked -- serve --host 127.0.0.1 --port 8000
 ```
 
-Tests use isolated in-memory SQLite with one connection and `refresh_database()`. The persistent local database is separate and is not used by the test suite. Laravel CLI is not installed; use the Cargo commands above.
+For separate local Astro and backend servers, set `FRONTEND_URL=http://127.0.0.1:4321` in `backend/.env` (the example file includes it). `frontend/astro.config.mjs` binds the development server to `127.0.0.1`, matching the CMS host so browser image requests are same-site and allowed by Astro 7's development security middleware. This non-secret public origin is used only to preview Astro-owned `/images/...` assets in the Media index and admin picker; `APP_URL` remains the backend origin. Production SSR is unaffected. Tests use isolated in-memory SQLite with one connection and `refresh_database()`. The persistent local database is separate and is not used by the test suite. Laravel CLI is not installed; use the Cargo commands above.
 
 ## Public routes
 
@@ -74,10 +75,12 @@ See `API_DOCUMENTATION.md` for contracts and query rules.
 - `/login` and `/logout` — existing administrator authentication.
 - `/admin` — dashboard.
 - `/admin/products`, `/admin/categories`, `/admin/brands`, `/admin/conditions` — catalog management.
-- `/admin/pages` — registered page and section management, including Homepage and Inventory.
+- `/admin/pages` — registered page and section management, including Homepage, Inventory, and Product details.
 - `/admin/header`, `/admin/footer` — global published content management.
-- `/admin/orders`, `/admin/users` — read-only future-module foundations.
+- `/admin/orders` — order review with In process and Completed actions; `/admin/users` — read-only foundation.
 - `/admin/media`, `/admin/settings` — existing media and website settings.
+- `/admin/media/library` and `/admin/media/library/upload` — authenticated JSON library and upload endpoints used by the CMS image picker.
+- `/admin/media/{id}/preview` — authenticated inline image preview for private media; it is not a public media route.
 
 All admin routes require authentication and `users.is_admin = true`. New users do not receive administrator privileges by default.
 
@@ -94,23 +97,29 @@ Creating an Astro route does not automatically make it CMS-editable. To register
 
 The registered template and schema are also stored in `page_templates`; ordered typed JSON documents are stored in `page_sections`. `pages.body` is retained only for legacy, non-registered pages.
 
+## Product order requests
+
+Product View controls open SSR `/products/{slug}` detail pages with images, descriptions, specifications, pricing, and availability. The native Order Now form collects name, email, required phone, and optional notes. The phone uses a separate country-code field defaulting to the USA code `+1`; the backend validates and normalizes the complete number before storing it. The form posts through the same-origin Astro `/order-requests` endpoint to `POST /api/v1/orders`. The backend also applies a client throttle and honeypot check and stores transactional product/price snapshots in the existing order tables. No payment or cart behavior is included. Authenticated administrators can review submissions at `/admin/orders` and use **In process** and **Completed** actions to move requests through fulfilment.
+
+The reusable **Product details** template is available under **CMS → Pages → Product details → Edit sections**. Its `product_summary` and `product_information` sections control reusable labels, visibility, and ordering; product names, images, prices, specifications, availability, and order data remain dynamic for each `/products/{slug}` page. Product pages use the main global Header and Footer.
+
 ## Verification
 
 The current local verification results are:
 
 - `cargo fmt --check`, `cargo check --locked`, and `cargo clippy --all-targets -- -D warnings` pass.
-- `cargo test --locked` passes 42 tests: 16 admin, 10 catalog, 12 CMS, and 4 foundation tests.
-- `npm run check` reports zero errors, warnings, and hints across 24 files.
+- `cargo test --locked` passes 49 tests: 18 admin, 10 catalog, 12 CMS, 4 foundation, and 5 order-request tests.
+- `npm run check` reports zero errors, warnings, and hints across 31 files.
 - `npm run build` passes with the Astro Node standalone SSR adapter.
 - `npm ls` completes and `npm audit` reports zero vulnerabilities.
 - Live SSR smoke checks returned `200` for Homepage and Inventory with the real 11-product database content.
 
 ## Remaining work and constraints
 
-- Product detail routes, server-side cart/checkout, payment processing, enquiry forms, CSV import/export, and production deployment remain separate later phases.
-- Orders and Users are intentionally read-only foundations; full order management and customer account administration are not implemented.
-- The registry currently ships Homepage and Inventory definitions. Future templates require the explicit backend registry and Astro renderer steps above; routes are not auto-discovered.
-- Browser-level CMS testing, durable login throttling, production media/proxy verification, cache-invalidation policy, and production security/performance audits remain before production readiness.
+- Server-side cart/payment checkout, payment processing, enquiry forms, CSV import/export, and production deployment remain separate later phases.
+- The CMS Orders screen is authenticated and supports order review and status actions; Users remains a read-only foundation. Full customer account administration is not implemented.
+- The registry currently ships Homepage, Inventory, and Product details definitions. Future templates require the explicit backend registry and Astro renderer steps above; routes are not auto-discovered.
+- Browser-level CMS and image-picker testing, durable login throttling, production media/proxy verification, cache-invalidation policy, and production security/performance audits remain before production readiness.
 - No commit, push, production migration, deployment, or Git history change has been performed.
 
 ## Documentation

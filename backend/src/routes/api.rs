@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use axum::extract::Query as AxumQuery;
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::catalog::{self, CatalogQuery};
@@ -9,11 +10,15 @@ use crate::contracts::{
     BrandResponse, CatalogListResponse, CategoryResponse, ConditionResponse, GlobalContentResponse,
     PageResponse, ProductResponse,
 };
+use crate::orders;
 
 pub fn routes(route: &mut Router) {
     route.get("/version", version);
     route.get("/v1/products", products);
     route.get("/v1/products/{slug}", product);
+    route
+        .post("/v1/orders", orders::store)
+        .middleware(Throttle::per_minute(10));
     route.get("/v1/categories", categories);
     route.get("/v1/brands", brands);
     route.get("/v1/conditions", conditions);
