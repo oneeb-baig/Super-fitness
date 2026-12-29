@@ -2,6 +2,7 @@ use laravel::console::{Console, command};
 use laravel::model::create;
 
 use crate::models::User;
+use crate::rbac;
 
 fn valid_email(email: &str) -> bool {
     if email.chars().any(char::is_control) || email.len() > 254 {
@@ -68,13 +69,16 @@ pub async fn create_admin(console: &mut Console) -> laravel::Result<()> {
         return Ok(());
     }
 
-    create!(User {
+    rbac::seed_defaults().await?;
+    let user = create!(User {
         name: &name,
         email: &email,
         password: &password,
         is_admin: true,
+        role: "super_admin",
     })
     .await?;
+    rbac::assign_role_direct(user.id, "super_admin").await?;
 
     console.success("Administrator created.");
     Ok(())

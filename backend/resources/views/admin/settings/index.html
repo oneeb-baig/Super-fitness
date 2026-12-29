@@ -8,7 +8,7 @@
     <p class="mt-1 text-sm text-slate-600">Store JSON objects with string keys and string values for later use by the public site.</p>
 </div>
 {% if errors %}<div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">Please correct the highlighted fields.</div>{% endif %}
-<section class="admin-panel">
+{% if permissions['settings.edit'] %}<section class="admin-panel">
     <h3 class="admin-section-title">Create a setting</h3>
     <form method="POST" action="/admin/settings" class="mt-5 space-y-5">
         {{ csrf_field() }}
@@ -27,13 +27,13 @@
         </div>
         <button type="submit" class="admin-button-primary">Create setting</button>
     </form>
-</section>
+</section>{% endif %}
 <section class="mt-8 space-y-5">
     <h3 class="text-lg font-bold">Existing settings</h3>
     {% for setting in settings %}
         <article class="admin-panel">
-            <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h4 class="font-bold">{{ setting.setting_key }}</h4><p class="text-xs text-slate-500">Setting #{{ setting.id }}</p></div><form method="POST" action="/admin/settings/{{ setting.id }}/delete" data-confirm="Delete this setting? This cannot be undone.">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Delete</button></form></div>
-            <form method="POST" action="/admin/settings/{{ setting.id }}/update" class="space-y-5">
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h4 class="font-bold">{{ setting.setting_key }}</h4><p class="text-xs text-slate-500">Setting #{{ setting.id }}</p></div>{% if setting.can_edit %}<form method="POST" action="/admin/settings/{{ setting.id }}/delete" data-confirm="Delete this setting? This cannot be undone.">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Delete</button></form>{% endif %}</div>
+            {% if setting.can_edit %}<form method="POST" action="/admin/settings/{{ setting.id }}/update" class="space-y-5">
                 {{ csrf_field() }}
                 <input type="hidden" name="_method" value="PUT">
                 <input type="hidden" name="form_id" value="{{ setting.id }}">
@@ -48,7 +48,7 @@
                     </div>
                 </div>
                 <button type="submit" class="admin-button-secondary">Save setting</button>
-            </form>
+            </form>{% else %}<div class="rounded-xl bg-slate-50 p-4">{% if setting.hidden %}<p class="text-sm font-semibold text-slate-600">Value hidden for your role.</p>{% else %}<p class="font-mono text-xs break-all">{{ setting.setting_value|tojson }}</p>{% endif %}<p class="admin-hint mt-2">You have view-only access to this setting.</p></div>{% endif %}
         </article>
     {% else %}
         <p class="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center text-sm text-slate-500">No settings yet. Create the first setting above.</p>

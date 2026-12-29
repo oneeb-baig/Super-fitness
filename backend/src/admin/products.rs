@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use laravel::auth::Auth;
 use laravel::db::{self, col};
 use laravel::http::UploadedFile;
 use laravel::prelude::*;
@@ -7,7 +8,8 @@ use laravel::validation::invalid;
 use laravel::view::View;
 
 use crate::admin::media;
-use crate::models::{Brand, Category, Condition, MediaAsset, Product, ProductImage};
+use crate::models::{Brand, Category, Condition, MediaAsset, Product, ProductImage, User};
+use crate::rbac;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -58,6 +60,10 @@ pub struct ProductInput {
     og_description: Option<String>,
     #[validate(exists(MediaAsset::id))]
     og_image_media_id: Option<i64>,
+    #[serde(default)]
+    seo_submitted: bool,
+    #[serde(default)]
+    og_image_submitted: bool,
     #[validate(required, one_of(["draft", "published", "unpublished"]))]
     status: String,
 }
@@ -104,11 +110,20 @@ pub async fn index() -> laravel::Result<View> {
     ))
 }
 
-pub async fn create() -> laravel::Result<View> {
-    product_form(None).await
+pub async fn create(auth: Auth<User>) -> laravel::Result<View> {
+    let actor = auth.user().await?.or_abort(401)?;
+    product_form(None, &actor).await
 }
 
-pub async fn store(Valid(form): Valid<ProductInput>) -> laravel::Result<Redirect> {
+pub async fn store(
+    auth: Auth<User>,
+    Valid(form): Valid<ProductInput>,
+) -> laravel::Result<Redirect> {
+    let actor = auth.user().await?.or_abort(401)?;
+    if form.status == "published" {
+        rbac::authorize(&actor, "products.publish").await?;
+    }
+    ensure_seo_access(&actor, None, &form).await?;
     let slug = resolve_slug(form.slug.as_deref(), &form.name);
     if slug.is_empty() {
         invalid!(slug => "Enter a name or slug that contains letters or numbers.");
@@ -124,6 +139,37 @@ pub async fn store(Valid(form): Valid<ProductInput>) -> laravel::Result<Redirect
     };
     let published_at = if form.status == "published" {
         Some(laravel::now().timestamp())
+    } else {
+        None
+    };
+    let can_edit_seo = rbac::has_permission(&actor, "seo.edit").await?;
+    let seo_title = if can_edit_seo {
+        form.seo_title.clone()
+    } else {
+        None
+    };
+    let seo_description = if can_edit_seo {
+        form.seo_description.clone()
+    } else {
+        None
+    };
+    let canonical_url = if can_edit_seo {
+        form.canonical_url.clone()
+    } else {
+        None
+    };
+    let og_title = if can_edit_seo {
+        form.og_title.clone()
+    } else {
+        None
+    };
+    let og_description = if can_edit_seo {
+        form.og_description.clone()
+    } else {
+        None
+    };
+    let og_image_media_id = if form.og_image_submitted {
+        form.og_image_media_id
     } else {
         None
     };
@@ -147,12 +193,12 @@ pub async fn store(Valid(form): Valid<ProductInput>) -> laravel::Result<Redirect
                 availability: form.availability,
                 featured: form.featured,
                 specifications: db::Json(specifications),
-                seo_title: form.seo_title,
-                seo_description: form.seo_description,
-                canonical_url: form.canonical_url,
-                og_title: form.og_title,
-                og_description: form.og_description,
-                og_image_media_id: form.og_image_media_id,
+                seo_title: seo_title,
+                seo_description: seo_description,
+                canonical_url: canonical_url,
+                og_title: og_title,
+                og_description: og_description,
+                og_image_media_id: og_image_media_id,
                 status: form.status,
                 published_at: published_at,
                 created_at: laravel::now(),
@@ -165,16 +211,21 @@ pub async fn store(Valid(form): Valid<ProductInput>) -> laravel::Result<Redirect
     Ok(Redirect::to("/admin/products").with("status", "Product created."))
 }
 
-pub async fn edit(Params(id): Params<i64>) -> laravel::Result<View> {
+pub async fn edit(Params(id): Params<i64>, auth: Auth<User>) -> laravel::Result<View> {
+    let actor = auth.user().await?.or_abort(401)?;
     let product = Product::find_or_fail(id).await?;
-    product_form(Some(product)).await
+    product_form(Some(product), &actor).await
 }
 
 pub async fn update(
     Params(id): Params<i64>,
+    auth: Auth<User>,
     Valid(form): Valid<ProductInput>,
 ) -> laravel::Result<Redirect> {
+    let actor = auth.user().await?.or_abort(401)?;
     let existing = Product::find_or_fail(id).await?;
+    ensure_publication_transition(&actor, Some(&existing.status), &form.status).await?;
+    ensure_seo_access(&actor, Some(&existing), &form).await?;
     let slug = resolve_slug(form.slug.as_deref(), &form.name);
     if slug.is_empty() {
         invalid!(slug => "Enter a name or slug that contains letters or numbers.");
@@ -197,6 +248,37 @@ pub async fn update(
     } else {
         existing.published_at
     };
+    let can_edit_seo = rbac::has_permission(&actor, "seo.edit").await?;
+    let seo_title = if can_edit_seo && form.seo_submitted {
+        form.seo_title.clone()
+    } else {
+        existing.seo_title.clone()
+    };
+    let seo_description = if can_edit_seo && form.seo_submitted {
+        form.seo_description.clone()
+    } else {
+        existing.seo_description.clone()
+    };
+    let canonical_url = if can_edit_seo && form.seo_submitted {
+        form.canonical_url.clone()
+    } else {
+        existing.canonical_url.clone()
+    };
+    let og_title = if can_edit_seo && form.seo_submitted {
+        form.og_title.clone()
+    } else {
+        existing.og_title.clone()
+    };
+    let og_description = if can_edit_seo && form.seo_submitted {
+        form.og_description.clone()
+    } else {
+        existing.og_description.clone()
+    };
+    let og_image_media_id = if form.og_image_submitted {
+        form.og_image_media_id
+    } else {
+        existing.og_image_media_id
+    };
 
     db::table("products")
         .filter(col("id").eq(id))
@@ -217,12 +299,12 @@ pub async fn update(
             availability: form.availability,
             featured: form.featured,
             specifications: db::Json(specifications),
-            seo_title: form.seo_title,
-            seo_description: form.seo_description,
-            canonical_url: form.canonical_url,
-            og_title: form.og_title,
-            og_description: form.og_description,
-            og_image_media_id: form.og_image_media_id,
+            seo_title: seo_title,
+            seo_description: seo_description,
+            canonical_url: canonical_url,
+            og_title: og_title,
+            og_description: og_description,
+            og_image_media_id: og_image_media_id,
             status: form.status,
             published_at: published_at,
             updated_at: laravel::now(),
@@ -250,8 +332,12 @@ pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
 
 pub async fn attach_image(
     Params(id): Params<i64>,
+    auth: Auth<User>,
     Valid(form): Valid<ProductImageInput>,
 ) -> laravel::Result<Redirect> {
+    let actor = auth.user().await?.or_abort(401)?;
+    rbac::authorize(&actor, "media.view").await?;
+    rbac::authorize(&actor, "media.edit").await?;
     Product::find_or_fail(id).await?;
     attach_image_record(
         id,
@@ -270,8 +356,11 @@ pub async fn attach_image(
 
 pub async fn upload_image(
     Params(id): Params<i64>,
+    auth: Auth<User>,
     Valid(form): Valid<UploadProductImageInput>,
 ) -> laravel::Result<Redirect> {
+    let actor = auth.user().await?.or_abort(401)?;
+    rbac::authorize(&actor, "media.upload").await?;
     Product::find_or_fail(id).await?;
     let asset = media::store_upload(&form.file, &form.visibility).await?;
 
@@ -292,8 +381,12 @@ pub async fn upload_image(
 
 pub async fn update_image(
     Params(image_id): Params<i64>,
+    auth: Auth<User>,
     Valid(form): Valid<ProductImageInput>,
 ) -> laravel::Result<Redirect> {
+    let actor = auth.user().await?.or_abort(401)?;
+    rbac::authorize(&actor, "media.view").await?;
+    rbac::authorize(&actor, "media.edit").await?;
     let product_id = db::transaction(async |_| {
         let image = ProductImage::find_or_fail(image_id).await?;
         let product_id = image.product_id;
@@ -322,7 +415,12 @@ pub async fn update_image(
         .with("status", "Product image updated."))
 }
 
-pub async fn delete_image(Params(image_id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn delete_image(
+    Params(image_id): Params<i64>,
+    auth: Auth<User>,
+) -> laravel::Result<Redirect> {
+    let actor = auth.user().await?.or_abort(401)?;
+    rbac::authorize(&actor, "media.delete").await?;
     let image = ProductImage::find_or_fail(image_id).await?;
     let product_id = image.product_id;
     image.delete().await?;
@@ -331,21 +429,41 @@ pub async fn delete_image(Params(image_id): Params<i64>) -> laravel::Result<Redi
         .with("status", "Product image removed."))
 }
 
-async fn product_form(product: Option<Product>) -> laravel::Result<View> {
-    let categories = Category::query()
-        .order_by(Category::name.asc())
-        .get()
-        .await?;
-    let brands = Brand::query().order_by(Brand::name.asc()).get().await?;
-    let conditions = Condition::query()
-        .order_by(Condition::sort_order.asc())
-        .order_by(Condition::name.asc())
-        .get()
-        .await?;
-    let media_assets = MediaAsset::query()
-        .order_by(MediaAsset::created_at.desc())
-        .get()
-        .await?;
+async fn product_form(product: Option<Product>, actor: &User) -> laravel::Result<View> {
+    let can_categories = rbac::has_permission(actor, "categories.view").await?;
+    let can_brands = rbac::has_permission(actor, "brands.view").await?;
+    let can_conditions = rbac::has_permission(actor, "conditions.view").await?;
+    let can_media_view = rbac::has_permission(actor, "media.view").await?;
+    let categories = if can_categories {
+        Category::query()
+            .order_by(Category::name.asc())
+            .get()
+            .await?
+    } else {
+        Vec::new()
+    };
+    let brands = if can_brands {
+        Brand::query().order_by(Brand::name.asc()).get().await?
+    } else {
+        Vec::new()
+    };
+    let conditions = if can_conditions {
+        Condition::query()
+            .order_by(Condition::sort_order.asc())
+            .order_by(Condition::name.asc())
+            .get()
+            .await?
+    } else {
+        Vec::new()
+    };
+    let media_assets = if can_media_view {
+        MediaAsset::query()
+            .order_by(MediaAsset::created_at.desc())
+            .get()
+            .await?
+    } else {
+        Vec::new()
+    };
     let images = match product.as_ref() {
         Some(product) => {
             ProductImage::query()
@@ -385,8 +503,92 @@ async fn product_form(product: Option<Product>) -> laravel::Result<View> {
             images,
             price,
             specifications,
+            can_publish => rbac::has_permission(actor, "products.publish").await?,
+            can_view_seo => rbac::has_permission(actor, "seo.view").await?,
+            can_edit_seo => rbac::has_permission(actor, "seo.edit").await?,
+            can_media_view,
+            can_media_edit => rbac::has_permission(actor, "media.edit").await?,
+            can_media_upload => rbac::has_permission(actor, "media.upload").await?,
+            can_media_delete => rbac::has_permission(actor, "media.delete").await?,
         },
     ))
+}
+
+async fn ensure_publication_transition(
+    actor: &User,
+    old_status: Option<&str>,
+    new_status: &str,
+) -> laravel::Result<()> {
+    if old_status == Some(new_status) {
+        return Ok(());
+    }
+    if new_status == "published" || new_status == "unpublished" || old_status == Some("published") {
+        rbac::authorize(actor, "products.publish").await?;
+    }
+    Ok(())
+}
+
+async fn ensure_seo_access(
+    actor: &User,
+    existing: Option<&Product>,
+    form: &ProductInput,
+) -> laravel::Result<()> {
+    let can_edit_seo = rbac::has_permission(actor, "seo.edit").await?;
+    let seo_changed = match existing {
+        Some(product) => {
+            if can_edit_seo && !form.seo_submitted {
+                false
+            } else {
+                let title_changed = form.seo_title.as_deref() != product.seo_title.as_deref();
+                let description_changed =
+                    form.seo_description.as_deref() != product.seo_description.as_deref();
+                let canonical_changed =
+                    form.canonical_url.as_deref() != product.canonical_url.as_deref();
+                let og_title_changed = form.og_title.as_deref() != product.og_title.as_deref();
+                let og_description_changed =
+                    form.og_description.as_deref() != product.og_description.as_deref();
+                if can_edit_seo {
+                    title_changed
+                        || description_changed
+                        || canonical_changed
+                        || og_title_changed
+                        || og_description_changed
+                } else {
+                    (form.seo_title.is_some() && title_changed)
+                        || (form.seo_description.is_some() && description_changed)
+                        || (form.canonical_url.is_some() && canonical_changed)
+                        || (form.og_title.is_some() && og_title_changed)
+                        || (form.og_description.is_some() && og_description_changed)
+                }
+            }
+        }
+        None => [
+            form.seo_title.as_deref(),
+            form.seo_description.as_deref(),
+            form.canonical_url.as_deref(),
+            form.og_title.as_deref(),
+            form.og_description.as_deref(),
+        ]
+        .into_iter()
+        .flatten()
+        .any(|value| !value.trim().is_empty()),
+    };
+    if seo_changed {
+        rbac::authorize(actor, "seo.edit").await?;
+    }
+
+    let can_edit_media = rbac::has_permission(actor, "media.edit").await?;
+    let image_changed = match existing {
+        Some(product) => {
+            form.og_image_submitted && form.og_image_media_id != product.og_image_media_id
+        }
+        None => form.og_image_submitted && form.og_image_media_id.is_some(),
+    };
+    if image_changed || (!can_edit_media && form.og_image_media_id.is_some()) {
+        rbac::authorize(actor, "media.view").await?;
+        rbac::authorize(actor, "media.edit").await?;
+    }
+    Ok(())
 }
 
 async fn ensure_unique(sku: &str, slug: &str, ignore: Option<i64>) -> laravel::Result<()> {

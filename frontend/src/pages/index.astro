@@ -368,10 +368,10 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
     <h2 id="home-photos-heading" class="home-section-title font-display">{sectionText('photos', 'heading', 'Where our equipment ended up.')}</h2>
     <div class="home-photo-grid">
       {photos.map((photo) => (
-        <a class="home-photo-card" href={itemText(photo, 'url') || undefined}>
+        <article class="home-photo-card" aria-disabled="true" title="Blog content is coming soon">
           <img src={itemText(photo, 'image')} alt={itemText(photo, 'alt')} width="668" height="360" loading="lazy" decoding="async" />
           <div class="home-photo-body"><p class="home-photo-eyebrow">{itemText(photo, 'eyebrow')}</p><h3 class="font-display">{itemText(photo, 'title')}</h3></div>
-        </a>
+        </article>
       ))}
     </div>
   </section>

@@ -39,14 +39,14 @@
             </div>
             <div>
                 <label for="status" class="admin-label">Publication status</label>
-                <select id="status" name="status" required class="admin-input">
-                    {% for value in ['draft', 'published', 'unpublished'] %}<option value="{{ value }}" {% if old('status', cms_page.status if editing else 'draft') == value %}selected{% endif %}>{{ value|title }}</option>{% endfor %}
-                </select>
+                {% if can_publish or can_unpublish %}<select id="status" name="status" required class="admin-input">
+                    {% for value in ['draft', 'published', 'unpublished'] %}<option value="{{ value }}" {% if old('status', cms_page.status if editing else 'draft') == value %}selected{% endif %} {% if (value == 'published' and not can_publish) or (value == 'unpublished' and not can_unpublish) %}disabled{% endif %}>{{ value|title }}</option>{% endfor %}
+                </select>{% else %}<input type="hidden" name="status" value="{{ old('status', cms_page.status if editing else 'draft') }}"><p class="admin-hint mt-2">Publication changes require a separate permission.</p>{% endif %}
             </div>
         </div>
     </section>
 
-    {% if structured %}
+    {% if structured and can_edit_sections %}
     <section class="admin-panel">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div><h3 class="admin-section-title">Ordered content sections</h3><p class="admin-hint">Move sections to change their public order. Disabled sections remain saved but are not exposed by the public API.</p></div>
@@ -60,8 +60,8 @@
                 <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
                     <div class="mr-auto"><h4 class="font-bold">{{ section.label }}</h4><code class="text-xs text-slate-500">{{ section.key }} / {{ section.type }}</code></div>
                     <label class="inline-flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="sections[{{ section_index }}][enabled]" value="1" {% if section.enabled %}checked{% endif %}> Enabled</label>
-                    <button type="submit" name="move_section" value="{{ section.id }}:up" class="admin-button-secondary" {% if loop.first %}disabled{% endif %}>↑ Up</button>
-                    <button type="submit" name="move_section" value="{{ section.id }}:down" class="admin-button-secondary" {% if loop.last %}disabled{% endif %}>↓ Down</button>
+                    {% if can_reorder_sections %}<button type="submit" name="move_section" value="{{ section.id }}:up" class="admin-button-secondary" {% if loop.first %}disabled{% endif %}>↑ Up</button>
+                    <button type="submit" name="move_section" value="{{ section.id }}:down" class="admin-button-secondary" {% if loop.last %}disabled{% endif %}>↓ Down</button>{% endif %}
                 </div>
                 <input type="hidden" name="sections[{{ section_index }}][id]" value="{{ section.id }}">
                 <input type="hidden" name="sections[{{ section_index }}][section_key]" value="{{ section.key }}">
@@ -115,6 +115,8 @@
         {% endfor %}
         </div>
     </section>
+    {% elif structured %}
+    <section class="admin-panel"><h3 class="admin-section-title">Content sections</h3><p class="admin-hint">You can edit page details, but section editing requires page_sections.edit.</p></section>
     {% else %}
     <section class="admin-panel">
         <h3 class="admin-section-title">Legacy page body</h3>
@@ -123,18 +125,18 @@
     </section>
     {% endif %}
 
-    <section class="admin-panel">
+    {% if can_view_seo %}<section class="admin-panel">
         <h3 class="admin-section-title">SEO metadata</h3>
         <div class="grid gap-5 md:grid-cols-2">
-            <div><label for="seo_title" class="admin-label">SEO title</label><input id="seo_title" name="seo_title" maxlength="255" class="admin-input" value="{{ old('seo_title', cms_page.seo_title if editing else '') }}">{% if error('seo_title') %}<p class="admin-error">{{ error('seo_title') }}</p>{% endif %}</div>
-            <div class="md:col-span-2"><label for="seo_description" class="admin-label">SEO description</label><textarea id="seo_description" name="seo_description" rows="3" maxlength="1000" class="admin-input">{{ old('seo_description', cms_page.seo_description if editing else '') }}</textarea>{% if error('seo_description') %}<p class="admin-error">{{ error('seo_description') }}</p>{% endif %}</div>
+            <div><label for="seo_title" class="admin-label">SEO title</label><input id="seo_title" name="seo_title" maxlength="255" class="admin-input" value="{{ old('seo_title', cms_page.seo_title if editing else '') }}" {% if not can_edit_seo %}readonly{% endif %}>{% if error('seo_title') %}<p class="admin-error">{{ error('seo_title') }}</p>{% endif %}</div>
+            <div class="md:col-span-2"><label for="seo_description" class="admin-label">SEO description</label><textarea id="seo_description" name="seo_description" rows="3" maxlength="1000" class="admin-input" {% if not can_edit_seo %}readonly{% endif %}>{{ old('seo_description', cms_page.seo_description if editing else '') }}</textarea>{% if error('seo_description') %}<p class="admin-error">{{ error('seo_description') }}</p>{% endif %}</div>
         </div>
-    </section>
+    </section>{% endif %}
     <div class="flex flex-wrap gap-3">
         <button type="submit" class="admin-button-primary">Save changes</button>
         <button type="submit" name="publication_action" value="draft" class="admin-button-secondary">Save as draft</button>
-        <button type="submit" name="publication_action" value="published" class="admin-button-primary">Publish</button>
-        <button type="submit" name="publication_action" value="unpublished" class="admin-button-secondary" data-confirm="Unpublish this page from the public website?">Unpublish</button>
+        {% if can_publish %}<button type="submit" name="publication_action" value="published" class="admin-button-primary">Publish</button>{% endif %}
+        {% if can_unpublish %}<button type="submit" name="publication_action" value="unpublished" class="admin-button-secondary" data-confirm="Unpublish this page from the public website?">Unpublish</button>{% endif %}
         <a href="/admin/pages" class="admin-button-secondary">Cancel</a>
     </div>
 </form>

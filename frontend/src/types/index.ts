@@ -157,6 +157,20 @@ export interface GlobalContentResponse {
   updatedAt: string;
 }
 
+export interface Blog {
+  id: string;
+  title: string;
+  slug: string;
+  eyebrow?: string;
+  excerpt?: string;
+  body?: string;
+  image: string;
+  imageAlt?: string;
+  publishedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface CatalogPage {
   products: Product[];
   meta: PaginationMeta;

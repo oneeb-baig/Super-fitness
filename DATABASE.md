@@ -8,7 +8,7 @@ The local persistent SQLite database is:
 D:\Oneeb\Super Fitness\backend\storage\app\database.sqlite
 ```
 
-It is configured through the gitignored `backend/.env` using `DB_CONNECTION=sqlite` and a SQLite URL with `mode=rwc`, WAL, normal synchronous mode, and a busy timeout. The file is separate from test databases and is gitignored. Seven forward migrations have been applied locally. Tests continue to use `sqlite::memory:`, one connection, and `refresh_database()`; they do not create or migrate the persistent file.
+It is configured through the gitignored `backend/.env` using `DB_CONNECTION=sqlite` and a SQLite URL with `mode=rwc`, WAL, normal synchronous mode, and a busy timeout. The file is separate from test databases and is gitignored. Nine forward migrations have been applied, including `2026_01_01_000008_rbac.rs` and `2026_01_01_000009_create_blogs_table.rs`; the RBAC and blog migrations and idempotent seeds passed on the persistent database with approval. Tests continue to use `sqlite::memory:`, one connection, and `refresh_database()`; they do not create or migrate the persistent file.
 
 SQLite is authoritative for inventory, CMS content, sessions, authentication, and future orders. Monetary values use integer minor currency units.
 
@@ -22,6 +22,8 @@ SQLite is authoritative for inventory, CMS content, sessions, authentication, an
 - `2026_01_01_000005_create_future_modules_tables.rs` — user role/account fields, roles/permissions join tables, orders, and order items. No records are seeded into these future-module tables.
 - `2026_01_01_000006_normalize_seeded_cms_content.rs` — guarded replacement of display-only mock totals in untouched seed rows.
 - `2026_01_01_000007_normalize_seeded_global_defaults.rs` — guarded preservation of the original disabled Subscribe/social preview defaults in untouched Header seed data.
+- `2026_01_01_000008_rbac.rs` — adds `users.last_login_at`, role/permission protection metadata, `user_permissions` allow/deny overrides, and `audit_logs`. The actor foreign key explicitly references `users`.
+- `2026_01_01_000009_create_blogs_table.rs` — adds the dedicated `blogs` table, publication states, optional public-media reference, and timestamps. Applied to the persistent database in batch 5.
 
 Applied migrations must not be edited or renamed. New schema changes require new forward migration files.
 
@@ -69,6 +71,10 @@ Section content is validated against the registered field/repeater schema. It is
 
 Stores singleton `content_key` (`header` or `footer`), JSON `document`, `status`, `schema_version`, `published_at`, and timestamps. Public APIs return only published documents. Header/Footer forms manage structured fields and repeated link groups rather than double-encoding nested JSON into `website_settings`.
 
+### `blogs`
+
+Stores `id`, `title`, unique `slug`, optional `eyebrow`, `excerpt`, `body`, optional `image_media_id`, `image_alt`, `status`, `published_at`, and timestamps. Status is `draft`, `published`, or `unpublished`. The three existing homepage cards are seeded once as published placeholders with empty bodies; their listing cards remain visible but their detail links stay disabled until body content is added. Private media is never exposed by the public blog API.
+
 ### `website_settings`
 
 Retains the existing simple key/value settings model: unique `setting_key`, JSON `setting_value`, and timestamps. It is not used for nested global Header/Footer documents.
@@ -81,7 +87,11 @@ Stores `id`, `content_type`, string `content_id`, positive `version`, nullable J
 
 ### `users`, `sessions`, and roles
 
-Users retain `is_admin` default `false` and now also have `role` (default `customer`) and `account_status` (default `active`). Existing login/logout/session authorization remains the security boundary. `roles`, `permissions`, `role_permissions`, and `user_roles` provide future role/permission structure without creating default administrator assignments.
+Users retain `is_admin` default `false` and also have `role` (default `customer`), `account_status` (default `active`), and nullable `last_login_at`. Existing login/logout/session infrastructure is reused; `is_admin` is retained for backward-compatible bootstrap, not as the sole authorization check.
+
+`roles`, `permissions`, `role_permissions`, and `user_roles` now contain the four seeded system roles and the granular permission catalog. `roles.is_system` and `roles.is_protected` distinguish protected system roles from custom roles; `permissions.module` and `permissions.is_protected` identify module groupings and security-sensitive grants. `user_permissions` stores one `allow` or `deny` effect per user/permission pair, with explicit deny taking precedence over role grants. `audit_logs` stores actor/target IDs, action, controlled metadata, success, and timestamp; passwords, hashes, tokens, API keys, and request bodies are never written to it.
+
+The idempotent RBAC seeder inserts missing catalog records and applies default grants only on its first run. Existing administrators without explicit roles are bootstrapped as Super Admin once to preserve access during migration. Later seed runs do not remove administrator role changes or overwrite custom assignments. Suspended users resolve to no effective permissions, including when an existing session is reused.
 
 ### `orders` and `order_items`
 
@@ -95,9 +105,11 @@ These tables contain no fake orders, payment records, or customer accounts. Prod
 
 The initial import runs transactionally and writes a `cms_seed_version` marker. Later runs only register newly added templates and initialize their pages; they do not recreate existing sections or overwrite administrator edits. Running the seeder repeatedly does not create duplicates.
 
+The same content seeder invokes `rbac::seed_defaults()`. Its separate `rbac_seed_version` marker makes role/permission initialization idempotent and preserves subsequent administrator changes. Blog placeholders use the one-time `blog_seed_version` marker, and the Header Blogs link uses `blog_navigation_seed_version`, so deleting a placeholder or removing that link is not undone by later seeds. The blog RBAC upgrade has its own `rbac_blog_seed_version` marker: it adds only the six new default grants once and does not restore later customized revocations. The code catalog and persistent database now contain 73 permissions, and the blog, Header-navigation, and blog-RBAC seed markers are present. A repeated persistent seed preserved the same three blog records and role grants.
+
 ## Publication and privacy rules
 
-- Public product, page, and global-content queries require `status = 'published'`.
+- Public product, page, blog, and global-content queries require `status = 'published'`. Blog detail responses additionally require non-empty body content; listing placeholders can remain visible with disabled links.
 - Draft/unpublished records and disabled sections are not exposed publicly.
 - Private media is excluded by database joins and by the media-serving route; anonymous private requests return `404`.
 - Astro-owned `/images/...` references remain stored as frontend-relative URLs. `FRONTEND_URL` affects only admin Media-index and picker preview presentation and does not rewrite database content.
@@ -105,4 +117,4 @@ The initial import runs transactionally and writes a `cms_seed_version` marker. 
 
 ## Verification
 
-The current suite passes formatting, locked compilation, strict Clippy, and 49 Rust tests (18 admin, 10 catalog, 12 CMS, 4 foundation, 5 order-request). CMS tests cover registration, creation/editing, typed schemas, ordering, visibility, draft protection, global updates, idempotent seeding, permissions through existing admin middleware, nested old-input preservation, and media-picker access, upload, Astro-preview, and authenticated private-preview behavior. Order tests cover snapshots, CMS rendering and status actions, CSRF and transition validation, required-phone and country-code validation, phone normalization, draft/unavailable rejection, honeypot input, and call-for-price requests. See `PROJECT_STATUS.md` and `DEVELOPMENT_LOG.md` for command results and remaining work.
+The current suite passes formatting, locked compilation, strict Clippy, and 65 Rust tests (18 admin, 5 blog, 10 catalog, 12 CMS, 4 foundation, 5 order-request, and 11 RBAC). Blog tests cover CRUD/publication permissions, all four roles, sidebar visibility, published-only API reads, private media, empty-body detail protection, idempotent seeding, and customized-grant preservation. CMS tests cover registration, creation/editing, typed schemas, ordering, visibility, draft protection, global updates, idempotent seeding, permissions through existing admin middleware, nested old-input preservation, and media-picker access, upload, Astro-preview, and authenticated private-preview behavior. Order tests cover snapshots, CMS rendering and status actions, CSRF and transition validation, required-phone and country-code validation, phone normalization, draft/unavailable rejection, honeypot input, and call-for-price requests. The approved persistent RBAC and blog migrations/seeds are applied: four protected system roles, 73 permissions, three empty-body blog placeholders, one existing administrator assigned to Super Admin, and all seed markers are present. Restarted backend/SSR smoke checks returned `200` for health, blog listing, and product SSR, `401` for guest JSON admin requests, and `302` for browser guests; empty blog detail returned `404`. A second seed preserved the same records and grants. See `PROJECT_STATUS.md` and `DEVELOPMENT_LOG.md` for command results and remaining work.

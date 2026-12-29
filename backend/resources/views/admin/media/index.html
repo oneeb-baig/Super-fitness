@@ -10,7 +10,7 @@
     </div>
 </div>
 
-<section class="admin-panel">
+{% if permissions['media.upload'] %}<section class="admin-panel">
     <h3 class="admin-section-title">Upload an image</h3>
     <p class="admin-hint">JPEG, PNG, GIF, BMP, or WebP, up to 5120 KB. The server generates a random file name.</p>
     {% if errors %}
@@ -36,7 +36,7 @@
         </div>
         <button type="submit" class="admin-button-primary">Upload media</button>
     </form>
-</section>
+</section>{% endif %}
 
 <section class="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white">
     <div class="border-b border-slate-200 px-5 py-4">
@@ -63,10 +63,10 @@
                         <a href="{{ asset.previewUrl }}" class="admin-button-secondary inline-flex">Preview private file</a>
                         <a href="/admin/media/{{ asset.id }}/download" class="admin-button-secondary inline-flex">Download private file</a>
                     {% endif %}
-                    <form method="POST" action="/admin/media/{{ asset.id }}/delete" data-confirm="Delete this media asset? This cannot be undone." class="border-t border-slate-100 pt-3">
+                    {% if permissions['media.delete'] %}<form method="POST" action="/admin/media/{{ asset.id }}/delete" data-confirm="Delete this media asset? This cannot be undone." class="border-t border-slate-100 pt-3">
                         {{ csrf_field() }}
                         <button type="submit" class="admin-button-danger">Delete</button>
-                    </form>
+                    </form>{% endif %}
                 </div>
             </article>
         {% else %}

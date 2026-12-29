@@ -1,0 +1,9 @@
+{% extends "layouts.admin" %}
+{% block title %}Audit log{% endblock %}
+{% block heading %}Audit log{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p class="eyebrow">Security and administration</p><h2 class="text-2xl font-black tracking-tight">Audit log</h2><p class="mt-1 text-sm text-slate-600">Authorization denials and privileged CMS actions are recorded without passwords, tokens, API keys, or request bodies.</p></div>{% if permissions['audit.export'] %}<a href="/admin/audit/export" class="admin-button-secondary">Export CSV</a>{% endif %}</div>
+<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div class="overflow-x-auto"><table class="admin-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Result</th><th>Metadata</th></tr></thead><tbody class="divide-y divide-slate-100">
+    {% for log in logs %}<tr><td class="whitespace-nowrap text-sm">{{ log.created_at }}</td><td><p class="font-semibold">{{ log.actor_name }}</p><p class="text-xs text-slate-500">{% if log.actor_user_id is not none %}User #{{ log.actor_user_id }}{% else %}System{% endif %}</p></td><td><code class="text-xs">{{ log.action }}</code></td><td>{% if log.target_type %}{{ log.target_type }}{% if log.target_id %} #{{ log.target_id }}{% endif %}{% else %}—{% endif %}</td><td><span class="admin-badge">{{ 'Success' if log.success else 'Denied / failed' }}</span></td><td>{% if log.metadata %}<details><summary class="cursor-pointer text-sm">View</summary><code class="mt-2 block max-w-md whitespace-pre-wrap break-all text-xs">{{ log.metadata }}</code></details>{% else %}—{% endif %}</td></tr>{% else %}<tr><td colspan="6" class="px-5 py-10 text-center text-sm text-slate-500">No audit events have been recorded.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

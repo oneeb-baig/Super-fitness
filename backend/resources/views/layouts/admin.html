@@ -24,56 +24,53 @@
             </div>
         </div>
         <nav class="flex-1 px-3 py-5 space-y-1" hx-boost="true">
-            <a href="/admin" class="admin-nav-link {% if page == 'dashboard' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
-            <a href="/admin/products" class="admin-nav-link {% if page == 'products' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'products' %}aria-current="page"{% endif %}>Products</a>
-            <a href="/admin/categories" class="admin-nav-link {% if page == 'categories' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'categories' %}aria-current="page"{% endif %}>Categories</a>
-            <a href="/admin/brands" class="admin-nav-link {% if page == 'brands' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'brands' %}aria-current="page"{% endif %}>Brands</a>
-            <a href="/admin/conditions" class="admin-nav-link {% if page == 'conditions' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'conditions' %}aria-current="page"{% endif %}>Conditions</a>
-            <a href="/admin/pages" class="admin-nav-link {% if page == 'pages' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'pages' %}aria-current="page"{% endif %}>Pages</a>
-            <a href="/admin/header" class="admin-nav-link {% if page == 'header' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'header' %}aria-current="page"{% endif %}>Header</a>
-            <a href="/admin/footer" class="admin-nav-link {% if page == 'footer' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'footer' %}aria-current="page"{% endif %}>Footer</a>
-            <a href="/admin/orders" class="admin-nav-link {% if page == 'orders' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'orders' %}aria-current="page"{% endif %}>Orders</a>
-            <a href="/admin/users" class="admin-nav-link {% if page == 'users' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'users' %}aria-current="page"{% endif %}>Users</a>
-            <a href="/admin/settings" class="admin-nav-link {% if page == 'settings' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'settings' %}aria-current="page"{% endif %}>Settings</a>
+            {% if permissions['dashboard.view'] %}<a href="/admin" class="admin-nav-link {% if page == 'dashboard' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>{% endif %}
+            {% if permissions['products.view'] %}<a href="/admin/products" class="admin-nav-link {% if page == 'products' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'products' %}aria-current="page"{% endif %}>Products</a>{% endif %}
+            {% if permissions['categories.view'] %}<a href="/admin/categories" class="admin-nav-link {% if page == 'categories' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'categories' %}aria-current="page"{% endif %}>Categories</a>{% endif %}
+            {% if permissions['brands.view'] %}<a href="/admin/brands" class="admin-nav-link {% if page == 'brands' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'brands' %}aria-current="page"{% endif %}>Brands</a>{% endif %}
+            {% if permissions['conditions.view'] %}<a href="/admin/conditions" class="admin-nav-link {% if page == 'conditions' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'conditions' %}aria-current="page"{% endif %}>Conditions</a>{% endif %}
+            {% if permissions['pages.view'] %}<a href="/admin/pages" class="admin-nav-link {% if page == 'pages' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'pages' %}aria-current="page"{% endif %}>Pages</a>{% endif %}
+            {% if permissions['blogs.view'] %}<a href="/admin/blogs" class="admin-nav-link {% if page == 'blogs' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'blogs' %}aria-current="page"{% endif %}>Blogs</a>{% endif %}
+            {% if permissions['header.view'] %}<a href="/admin/header" class="admin-nav-link {% if page == 'header' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'header' %}aria-current="page"{% endif %}>Header</a>{% endif %}
+            {% if permissions['footer.view'] %}<a href="/admin/footer" class="admin-nav-link {% if page == 'footer' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'footer' %}aria-current="page"{% endif %}>Footer</a>{% endif %}
+            {% if permissions['orders.view'] %}<a href="/admin/orders" class="admin-nav-link {% if page == 'orders' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'orders' %}aria-current="page"{% endif %}>Orders</a>{% endif %}
+            {% if permissions['users.view'] %}<a href="/admin/users" class="admin-nav-link {% if page == 'users' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'users' %}aria-current="page"{% endif %}>Users</a>{% endif %}
+            {% if permissions['roles.view'] %}<a href="/admin/roles" class="admin-nav-link {% if page == 'roles' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'roles' %}aria-current="page"{% endif %}>Roles &amp; permissions</a>{% endif %}
+            {% if permissions['audit.view'] %}<a href="/admin/audit" class="admin-nav-link {% if page == 'audit' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'audit' %}aria-current="page"{% endif %}>Audit log</a>{% endif %}
+            {% if permissions['settings.view'] %}<a href="/admin/settings" class="admin-nav-link {% if page == 'settings' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'settings' %}aria-current="page"{% endif %}>Settings</a>{% endif %}
             <div class="pt-3 mt-3 border-t border-slate-800">
-                <a href="/admin/media" class="admin-nav-link {% if page == 'media' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'media' %}aria-current="page"{% endif %}>Media</a>
+                {% if permissions['media.view'] %}<a href="/admin/media" class="admin-nav-link {% if page == 'media' %}bg-slate-800 text-white{% else %}text-slate-300 hover:bg-slate-900{% endif %}" {% if page == 'media' %}aria-current="page"{% endif %}>Media</a>{% endif %}
             </div>
         </nav>
-        <div class="px-6 py-5 border-t border-slate-800 text-xs text-slate-400">Laravel Rust CMS</div>
+        <div class="px-6 py-5 border-t border-slate-800 text-xs text-slate-400">
+            <p class="font-semibold text-slate-200">{{ current_user.name }}</p>
+            <p class="mt-1">{{ current_role|replace('_', ' ')|title }}</p>
+        </div>
     </aside>
 
     <div class="min-w-0 flex-1">
         <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
             <div class="flex items-center gap-3 px-4 sm:px-6 lg:px-8 h-16">
-                <button type="button" class="lg:hidden admin-icon-button" data-sidebar-toggle aria-controls="admin-sidebar" aria-expanded="false" aria-label="Open navigation">
-                    <span aria-hidden="true">☰</span>
-                </button>
+                <button type="button" class="lg:hidden admin-icon-button" data-sidebar-toggle aria-controls="admin-sidebar" aria-expanded="false" aria-label="Open navigation"><span aria-hidden="true">☰</span></button>
                 <div class="min-w-0">
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Super Fitness</p>
                     <h1 class="text-lg font-bold truncate">{% block heading %}Admin{% endblock %}</h1>
                 </div>
                 <div class="ml-auto flex items-center gap-3">
                     <span class="hidden sm:inline-flex items-center gap-2 text-xs font-semibold text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>Store online</span>
-                    <form method="POST" action="/logout">
-                        {{ csrf_field() }}
-                        <button type="submit" class="admin-button-secondary">Log out</button>
-                    </form>
+                    <form method="POST" action="/logout">{{ csrf_field() }}<button type="submit" class="admin-button-secondary">Log out</button></form>
                 </div>
             </div>
         </header>
-
         <main id="admin-content" class="p-4 sm:p-6 lg:p-8">
-            {% if session("status") %}
-                <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">{{ session("status") }}</div>
-            {% endif %}
-            {% if session("error") %}
-                <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" role="alert">{{ session("error") }}</div>
-            {% endif %}
+            {% if session("status") %}<div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">{{ session("status") }}</div>{% endif %}
+            {% if session("error") %}<div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" role="alert">{{ session("error") }}</div>{% endif %}
             {% block content %}{% endblock %}
         </main>
     </div>
 </div>
 
+{% if permissions['media.view'] or permissions['media.upload'] %}
 <dialog id="media-picker-dialog" class="media-picker-dialog" data-media-picker-dialog aria-labelledby="media-picker-title">
     <div class="media-picker-header">
         <div>
@@ -86,34 +83,23 @@
     <div class="media-picker-body">
         <section class="media-picker-upload" aria-labelledby="media-picker-upload-title">
             <h3 id="media-picker-upload-title" class="admin-section-title">Upload a new image</h3>
+            {% if permissions['media.upload'] %}
             <form method="post" action="/admin/media/library/upload" enctype="multipart/form-data" data-media-upload-form>
                 {{ csrf_field() }}
-                <label class="media-picker-dropzone" data-media-dropzone>
-                    <span class="font-semibold">Drag and drop an image here, or choose a file</span>
-                    <input type="file" name="file" accept="image/jpeg,image/png,image/webp,image/gif,image.bmp" required class="admin-input" data-media-file-input>
-                </label>
-                <div class="media-picker-upload-options">
-                    <label for="media-picker-visibility" class="admin-label">Visibility</label>
-                    <select id="media-picker-visibility" name="visibility" class="admin-input" data-media-visibility>
-                        <option value="public" selected>Public</option>
-                        <option value="private">Private</option>
-                    </select>
-                </div>
+                <label class="media-picker-dropzone" data-media-dropzone><span class="font-semibold">Drag and drop an image here, or choose a file</span><input type="file" name="file" accept="image/jpeg,image/png,image/webp,image/gif,image.bmp" required class="admin-input" data-media-file-input></label>
+                <div class="media-picker-upload-options"><label for="media-picker-visibility" class="admin-label">Visibility</label><select id="media-picker-visibility" name="visibility" class="admin-input" data-media-visibility><option value="public" selected>Public</option><option value="private">Private</option></select></div>
                 <p class="admin-hint">JPEG, PNG, GIF, BMP, or WebP up to 5 MB. Public page and Header/Footer images must use Public visibility.</p>
                 <button type="submit" class="admin-button-primary" data-media-upload-button>Upload and use image</button>
             </form>
+            {% else %}<p class="admin-hint">You can choose existing images, but uploading requires media upload permission.</p>{% endif %}
             <p class="media-picker-status" data-media-picker-status role="status" aria-live="polite"></p>
         </section>
-        <section class="media-picker-library" aria-labelledby="media-picker-library-title">
-            <div class="media-picker-library-header">
-                <h3 id="media-picker-library-title" class="admin-section-title">Image library</h3>
-                <button type="button" class="admin-button-secondary" data-media-picker-reload>Refresh</button>
-            </div>
-            <div class="media-picker-grid" data-media-picker-grid>
-                <p class="text-sm text-slate-500">Open the library to load images.</p>
-            </div>
-        </section>
+        {% if permissions['media.view'] %}<section class="media-picker-library" aria-labelledby="media-picker-library-title">
+            <div class="media-picker-library-header"><h3 id="media-picker-library-title" class="admin-section-title">Image library</h3>{% if permissions['media.view'] %}<button type="button" class="admin-button-secondary" data-media-picker-reload>Refresh</button>{% endif %}</div>
+            <div class="media-picker-grid" data-media-picker-grid><p class="text-sm text-slate-500">Open the library to load images.</p></div>
+        </section>{% endif %}
     </div>
 </dialog>
+{% endif %}
 </body>
 </html>

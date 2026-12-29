@@ -8,7 +8,7 @@
         <h2 class="text-2xl font-black tracking-tight">Product inventory</h2>
         <p class="mt-1 text-sm text-slate-600">{{ products|length }} products across all publication states.</p>
     </div>
-    <a href="/admin/products/create" class="admin-button-primary">Add product</a>
+    {% if permissions['products.create'] %}<a href="/admin/products/create" class="admin-button-primary">Add product</a>{% endif %}
 </div>
 <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
     <div class="overflow-x-auto">
@@ -22,7 +22,7 @@
                     <td>{% if product.price_type == 'call_for_price' %}Call for Price{% elif product.price_minor is not none %}{{ product.currency }} {{ product.price_minor / 100 }}{% else %}—{% endif %}</td>
                     <td><p>{{ product.stock_quantity }} units</p><p class="text-xs text-slate-500">{{ product.stock_status|replace('_', ' ')|title }}</p></td>
                     <td><span class="admin-badge">{{ product.status|replace('_', ' ')|title }}</span></td>
-                    <td><div class="flex justify-end gap-2"><a href="/admin/products/{{ product.id }}/edit" class="admin-button-secondary">Edit</a><form method="POST" action="/admin/products/{{ product.id }}/delete" data-confirm="Delete this product? This cannot be undone.">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Delete</button></form></div></td>
+                    <td><div class="flex justify-end gap-2">{% if permissions['products.edit'] %}<a href="/admin/products/{{ product.id }}/edit" class="admin-button-secondary">Edit</a>{% endif %}{% if permissions['products.delete'] %}<form method="POST" action="/admin/products/{{ product.id }}/delete" data-confirm="Delete this product? This cannot be undone.">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Delete</button></form>{% endif %}</div></td>
                 </tr>
             {% else %}
                 <tr><td colspan="6" class="px-5 py-10 text-center text-sm text-slate-500">No products yet. Add the first product to begin.</td></tr>

@@ -36,7 +36,7 @@
             <div><label for="price_type" class="admin-label">Price type *</label><select id="price_type" name="price_type" required class="admin-input"><option value="fixed" {% if old('price_type', product.price_type if editing else 'fixed') == 'fixed' %}selected{% endif %}>Fixed price</option><option value="call_for_price" {% if old('price_type', product.price_type if editing else '') == 'call_for_price' %}selected{% endif %}>Call for Price</option></select></div>
             <div><label for="price" class="admin-label">Price</label><input id="price" name="price" inputmode="decimal" class="admin-input" value="{{ old('price', price) }}" placeholder="0.00"><p class="admin-hint">Required for fixed price; leave blank for Call for Price.</p>{% if error('price') %}<p class="admin-error">{{ error('price') }}</p>{% endif %}</div>
             <div><label for="currency" class="admin-label">Currency *</label><input id="currency" name="currency" required minlength="3" maxlength="3" class="admin-input uppercase" value="{{ old('currency', product.currency if editing else 'USD') }}"></div>
-            <div><label for="status" class="admin-label">Publication status *</label><select id="status" name="status" required class="admin-input">{% for value in ['draft', 'published', 'unpublished'] %}<option value="{{ value }}" {% if old('status', product.status if editing else 'draft') == value %}selected{% endif %}>{{ value|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+            <div><label for="status" class="admin-label">Publication status *</label>{% if can_publish %}<select id="status" name="status" required class="admin-input">{% for value in ['draft', 'published', 'unpublished'] %}<option value="{{ value }}" {% if old('status', product.status if editing else 'draft') == value %}selected{% endif %}>{{ value|replace('_', ' ')|title }}</option>{% endfor %}</select>{% else %}<input type="hidden" name="status" value="{{ old('status', product.status if editing else 'draft') }}"><p class="admin-hint mt-2">Publication changes require products.publish.</p>{% endif %}</div>
             <div><label for="stock_quantity" class="admin-label">Stock quantity</label><input id="stock_quantity" name="stock_quantity" type="number" min="0" class="admin-input" value="{{ old('stock_quantity', product.stock_quantity if editing else 0) }}"></div>
             <div><label for="stock_status" class="admin-label">Stock status *</label><select id="stock_status" name="stock_status" class="admin-input">{% for value in ['in_stock', 'low_stock', 'out_of_stock'] %}<option value="{{ value }}" {% if old('stock_status', product.stock_status if editing else 'out_of_stock') == value %}selected{% endif %}>{{ value|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
             <div><label for="availability" class="admin-label">Availability *</label><select id="availability" name="availability" class="admin-input"><option value="available" {% if old('availability', product.availability if editing else 'available') == 'available' %}selected{% endif %}>Available</option><option value="unavailable" {% if old('availability', product.availability if editing else '') == 'unavailable' %}selected{% endif %}>Unavailable</option></select></div>
@@ -49,29 +49,32 @@
         <textarea id="specifications" name="specifications" rows="5" class="admin-input font-mono text-sm" placeholder="Warranty: 2 years&#10;Material: Steel">{{ old('specifications', specifications) }}</textarea>
         <p class="admin-hint">Enter one Key: Value pair per line. Stored as JSON in SQLite.</p>{% if error('specifications') %}<p class="admin-error">{{ error('specifications') }}</p>{% endif %}
     </section>
-    <section class="admin-panel">
+    {% if can_view_seo %}<section class="admin-panel">
         <h3 class="admin-section-title">SEO and social metadata</h3>
+        <input type="hidden" name="seo_submitted" value="1">
+        {% if can_media_view %}<input type="hidden" name="og_image_submitted" value="1">{% endif %}
         <div class="grid gap-5 md:grid-cols-2">
-            <div><label for="seo_title" class="admin-label">SEO title</label><input id="seo_title" name="seo_title" class="admin-input" value="{{ old('seo_title', product.seo_title if editing else '') }}"></div>
-            <div><label for="canonical_url" class="admin-label">Canonical URL</label><input id="canonical_url" name="canonical_url" class="admin-input" value="{{ old('canonical_url', product.canonical_url if editing else '') }}"></div>
-            <div class="md:col-span-2"><label for="seo_description" class="admin-label">SEO description</label><textarea id="seo_description" name="seo_description" rows="3" class="admin-input">{{ old('seo_description', product.seo_description if editing else '') }}</textarea></div>
-            <div><label for="og_title" class="admin-label">Open Graph title</label><input id="og_title" name="og_title" class="admin-input" value="{{ old('og_title', product.og_title if editing else '') }}"></div>
+            <div><label for="seo_title" class="admin-label">SEO title</label><input id="seo_title" name="seo_title" class="admin-input" value="{{ old('seo_title', product.seo_title if editing else '') }}" {% if not can_edit_seo %}readonly{% endif %}></div>
+            <div><label for="canonical_url" class="admin-label">Canonical URL</label><input id="canonical_url" name="canonical_url" class="admin-input" value="{{ old('canonical_url', product.canonical_url if editing else '') }}" {% if not can_edit_seo %}readonly{% endif %}></div>
+            <div class="md:col-span-2"><label for="seo_description" class="admin-label">SEO description</label><textarea id="seo_description" name="seo_description" rows="3" class="admin-input" {% if not can_edit_seo %}readonly{% endif %}>{{ old('seo_description', product.seo_description if editing else '') }}</textarea></div>
+            <div><label for="og_title" class="admin-label">Open Graph title</label><input id="og_title" name="og_title" class="admin-input" value="{{ old('og_title', product.og_title if editing else '') }}" {% if not can_edit_seo %}readonly{% endif %}></div>
             <div class="media-field" data-media-field data-media-mode="id">
                 <label for="og_image_media_id" class="admin-label">Open Graph image</label>
-                <select id="og_image_media_id" name="og_image_media_id" class="admin-input" data-media-input><option value="">No image</option>{% for asset in media_assets %}<option value="{{ asset.id }}" {% if old('og_image_media_id', product.og_image_media_id if editing else '')|string == asset.id|string %}selected{% endif %}>Media #{{ asset.id }} ({{ asset.visibility }})</option>{% endfor %}</select>
+                <select id="og_image_media_id" name="og_image_media_id" class="admin-input" data-media-input {% if not can_media_edit %}disabled{% endif %}><option value="">No image</option>{% for asset in media_assets %}<option value="{{ asset.id }}" {% if old('og_image_media_id', product.og_image_media_id if editing else '')|string == asset.id|string %}selected{% endif %}>Media #{{ asset.id }} ({{ asset.visibility }})</option>{% endfor %}</select>
+                {% if not can_media_edit %}<input type="hidden" name="og_image_media_id" value="{{ product.og_image_media_id if editing else '' }}">{% endif %}
                 {{ media_fields.picker_controls() }}
             </div>
-            <div class="md:col-span-2"><label for="og_description" class="admin-label">Open Graph description</label><textarea id="og_description" name="og_description" rows="3" class="admin-input">{{ old('og_description', product.og_description if editing else '') }}</textarea></div>
+            <div class="md:col-span-2"><label for="og_description" class="admin-label">Open Graph description</label><textarea id="og_description" name="og_description" rows="3" class="admin-input" {% if not can_edit_seo %}readonly{% endif %}>{{ old('og_description', product.og_description if editing else '') }}</textarea></div>
         </div>
-    </section>
+    </section>{% endif %}
     <div class="flex flex-wrap gap-3"><button type="submit" class="admin-button-primary">{{ 'Save changes' if editing else 'Create product' }}</button><a href="/admin/products" class="admin-button-secondary">Cancel</a></div>
 </form>
 {% if editing %}
 <section class="mt-8 admin-panel">
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h3 class="admin-section-title">Product images</h3><p class="admin-hint">Set display order, choose one primary image, and add alt text.</p></div><a href="/admin/media" class="admin-button-secondary">Media library</a></div>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h3 class="admin-section-title">Product images</h3><p class="admin-hint">Set display order, choose one primary image, and add alt text.</p></div>{% if can_media_view %}<a href="/admin/media" class="admin-button-secondary">Media library</a>{% endif %}</div>
     <div class="space-y-4">
     {% for image in images %}
-        <form method="POST" action="/admin/product-images/{{ image.id }}/update" class="rounded-xl border border-slate-200 p-4">
+        {% if can_media_edit and can_media_view %}<form method="POST" action="/admin/product-images/{{ image.id }}/update" class="rounded-xl border border-slate-200 p-4">
             {{ csrf_field() }}<input type="hidden" name="_method" value="PUT">
             <div class="grid gap-4 md:grid-cols-4">
                 <div class="media-field" data-media-field data-media-mode="id">
@@ -84,14 +87,14 @@
                 <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="is_primary" value="1" {% if image.is_primary %}checked{% endif %}> Primary image</label>
             </div>
             <div class="mt-4 flex gap-2"><button type="submit" class="admin-button-secondary">Save image</button></div>
-        </form>
-        <form method="POST" action="/admin/product-images/{{ image.id }}/delete" data-confirm="Remove this image from the product?" class="mb-4">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Remove image</button></form>
+        </form>{% else %}<p class="text-sm text-slate-500">Media #{{ image.media_asset_id }} · {{ image.alt_text or 'No alt text' }}</p>{% endif %}
+        {% if can_media_delete %}<form method="POST" action="/admin/product-images/{{ image.id }}/delete" data-confirm="Remove this image from the product?" class="mb-4">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Remove image</button></form>{% endif %}
     {% else %}
         <p class="text-sm text-slate-500">No images attached yet.</p>
     {% endfor %}
     </div>
     <div class="mt-6 grid gap-6 border-t border-slate-200 pt-6 lg:grid-cols-2">
-        <form method="POST" action="/admin/products/{{ product.id }}/images" class="space-y-4">
+        {% if can_media_edit and can_media_view %}<form method="POST" action="/admin/products/{{ product.id }}/images" class="space-y-4">
             <h4 class="font-bold">Choose or upload media</h4>
             <p class="admin-hint">Select a library image, or use “Choose from library” to upload one. Then set the position and alt text before attaching.</p>
             {{ csrf_field() }}
@@ -102,14 +105,14 @@
             </div>
             <div class="grid grid-cols-2 gap-4"><div><label class="admin-label">Position</label><input type="number" min="0" name="position" class="admin-input" placeholder="Automatic"></div><label class="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" name="is_primary" value="1"> Primary</label></div>
             <div><label class="admin-label">Alt text</label><input name="alt_text" class="admin-input"></div><button type="submit" class="admin-button-secondary">Attach image</button>
-        </form>
-        <form method="POST" action="/admin/products/{{ product.id }}/images/upload" enctype="multipart/form-data" class="space-y-4">
+        </form>{% endif %}
+        {% if can_media_upload %}<form method="POST" action="/admin/products/{{ product.id }}/images/upload" enctype="multipart/form-data" class="space-y-4">
             <h4 class="font-bold">Upload new image</h4>{{ csrf_field() }}
             <div><label class="admin-label">Image *</label><input type="file" name="file" accept="image/jpeg,image/png,image/webp,image/gif,image.bmp" required class="admin-input"></div>
             <div><label class="admin-label">Visibility *</label><select name="visibility" class="admin-input"><option value="private" selected>Private</option><option value="public">Public</option></select></div>
             <div class="grid grid-cols-2 gap-4"><div><label class="admin-label">Position</label><input type="number" min="0" name="position" class="admin-input" placeholder="Automatic"></div><label class="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" name="is_primary" value="1"> Primary</label></div>
             <div><label class="admin-label">Alt text</label><input name="alt_text" class="admin-input"></div><button type="submit" class="admin-button-primary">Upload and attach</button>
-        </form>
+        </form>{% endif %}
     </div>
 </section>
 {% endif %}

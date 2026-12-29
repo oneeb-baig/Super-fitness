@@ -1,4 +1,6 @@
+pub mod audit;
 pub mod auth;
+pub mod blogs;
 pub mod brands;
 pub mod categories;
 pub mod conditions;
@@ -9,5 +11,6 @@ pub mod middleware;
 pub mod orders;
 pub mod pages;
 pub mod products;
+pub mod roles;
 pub mod settings;
 pub mod users;

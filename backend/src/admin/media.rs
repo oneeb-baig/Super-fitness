@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::storage::{self, FileResponse};
 use laravel::view::View;
 
-use crate::models::{Category, MediaAsset, Product, ProductImage};
+use crate::models::{Blog, Category, MediaAsset, Product, ProductImage};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -218,15 +218,19 @@ async fn media_in_use(id: i64) -> laravel::Result<bool> {
         .filter(Product::og_image_media_id.eq(id))
         .count()
         .await?;
+    let blog_images = Blog::query()
+        .filter(Blog::image_media_id.eq(id))
+        .count()
+        .await?;
 
-    Ok(product_images > 0 || category_images > 0 || og_images > 0)
+    Ok(product_images > 0 || category_images > 0 || og_images > 0 || blog_images > 0)
 }
 
 async fn ensure_media_unreferenced(id: i64) -> laravel::Result<()> {
     if media_in_use(id).await? {
         return Err(laravel::abort_with(
             409,
-            "This media is in use by a product, category, or Open Graph image and cannot be deleted.",
+            "This media is in use by a product, category, blog, or Open Graph image and cannot be deleted.",
         ));
     }
     Ok(())
@@ -292,7 +296,7 @@ pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
     if media_in_use(id).await? {
         return Ok(Redirect::to("/admin/media").with(
             "error",
-            "This media is in use by a product, category, or Open Graph image and cannot be deleted.",
+            "This media is in use by a product, category, blog, or Open Graph image and cannot be deleted.",
         ));
     }
 

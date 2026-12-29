@@ -1,0 +1,37 @@
+{% block title %}Blogs{% endblock %}
+{% block heading %}Blogs{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div>
+        <p class="eyebrow">Website content</p>
+        <h2 class="text-2xl font-black tracking-tight">Blogs</h2>
+        <p class="mt-1 text-sm text-slate-600">{{ blogs|length }} blog posts across all publication states. Links stay disabled until a post has body content.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="/blogs" class="admin-button-secondary" target="_blank" rel="noopener">View blog page</a>
+        {% if permissions['blogs.create'] %}<a href="/admin/blogs/create" class="admin-button-primary">Add blog</a>{% endif %}
+    </div>
+</div>
+{% if errors %}<div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">Please correct the highlighted fields.</div>{% endif %}
+<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div class="overflow-x-auto">
+        <table class="admin-table">
+            <thead><tr><th>Blog</th><th>Slug</th><th>Status</th><th>Image</th><th>Updated</th><th class="text-right">Actions</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+            {% for blog in blogs %}
+                <tr>
+                    <td><p class="font-semibold">{{ blog.title }}</p><p class="text-xs text-slate-500">{{ blog.eyebrow or 'No eyebrow' }} · ID {{ blog.id }}</p></td>
+                    <td><code class="text-sm">{{ blog.slug }}</code>{% if not blog.body %}<p class="mt-1 text-xs text-amber-700">Link disabled</p>{% endif %}</td>
+                    <td><span class="admin-badge">{{ blog.status|replace('_', ' ')|title }}</span></td>
+                    <td>{% if blog.image_media_id is not none %}Media #{{ blog.image_media_id }}{% else %}—{% endif %}</td>
+                    <td><span class="text-sm text-slate-500">{{ blog.updated_at }}</span></td>
+                    <td><div class="flex justify-end gap-2">{% if permissions['blogs.edit'] %}<a href="/admin/blogs/{{ blog.id }}/edit" class="admin-button-secondary">Edit</a>{% endif %}{% if permissions['blogs.delete'] %}<form method="POST" action="/admin/blogs/{{ blog.id }}/delete" data-confirm="Delete this blog post? This cannot be undone.">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Delete</button></form>{% endif %}</div></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="px-5 py-10 text-center text-sm text-slate-500">No blog posts yet. Add the first post to begin.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

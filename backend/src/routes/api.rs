@@ -4,11 +4,12 @@ use axum::extract::Query as AxumQuery;
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
+use crate::blogs;
 use crate::catalog::{self, CatalogQuery};
 use crate::cms::api as cms_api;
 use crate::contracts::{
-    BrandResponse, CatalogListResponse, CategoryResponse, ConditionResponse, GlobalContentResponse,
-    PageResponse, ProductResponse,
+    BlogResponse, BrandResponse, CatalogListResponse, CategoryResponse, ConditionResponse,
+    GlobalContentResponse, PageResponse, ProductResponse,
 };
 use crate::orders;
 
@@ -22,6 +23,8 @@ pub fn routes(route: &mut Router) {
     route.get("/v1/categories", categories);
     route.get("/v1/brands", brands);
     route.get("/v1/conditions", conditions);
+    route.get("/v1/blogs", blog_list);
+    route.get("/v1/blogs/{slug}", blog);
     route.get("/v1/pages", pages);
     route.get("/v1/pages/home", home_page);
     route.get("/v1/pages/{slug}", page);
@@ -60,6 +63,15 @@ async fn brands() -> laravel::Result<Json<Vec<BrandResponse>>> {
 
 async fn conditions() -> laravel::Result<Json<Vec<ConditionResponse>>> {
     Ok(Json(catalog::list_conditions().await?))
+}
+
+async fn blog_list() -> laravel::Result<Json<Vec<BlogResponse>>> {
+    Ok(Json(blogs::list_published().await?))
+}
+
+async fn blog(Params(slug): Params<String>) -> laravel::Result<Json<BlogResponse>> {
+    let blog = blogs::get_published(&slug).await?.or_abort(404)?;
+    Ok(Json(blog))
 }
 
 async fn pages() -> laravel::Result<Json<Vec<PageResponse>>> {

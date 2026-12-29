@@ -43,6 +43,26 @@ pub struct Category {
 }
 
 #[model]
+pub struct Blog {
+    pub id: i64,
+    pub title: String,
+    pub slug: String,
+    pub eyebrow: Option<String>,
+    pub excerpt: Option<String>,
+    pub body: Option<String>,
+    pub image_media_id: Option<i64>,
+    pub image_alt: Option<String>,
+    #[default]
+    pub status: String,
+    pub published_at: Option<Timestamp>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+
+    #[belongs_to(foreign_key = "image_media_id")]
+    pub image: BelongsTo<Option<MediaAsset>>,
+}
+
+#[model]
 pub struct Brand {
     pub id: i64,
     pub name: String,
@@ -191,6 +211,7 @@ pub struct User {
     pub role: String,
     #[default]
     pub account_status: String,
+    pub last_login_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: PasswordHash,
     #[serde(skip)]

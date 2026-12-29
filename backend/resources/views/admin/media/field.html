@@ -1,7 +1,7 @@
 {% macro picker_controls() %}
 <div class="media-picker-controls">
-    <button type="button" class="admin-button-secondary" data-media-picker-open>Choose from library</button>
-    <button type="button" class="admin-button-secondary" data-media-clear>Remove image</button>
+    {% if permissions['media.view'] %}<button type="button" class="admin-button-secondary" data-media-picker-open>Choose from library</button>{% endif %}
+    {% if permissions['media.view'] or permissions['media.upload'] %}<button type="button" class="admin-button-secondary" data-media-clear>Remove image</button>{% endif %}
 </div>
 <div class="media-field-preview" data-media-preview>
     <img data-media-preview-image alt="Selected image preview" hidden>
@@ -11,7 +11,7 @@
 
 {% macro image_input(name, value, id='', required=false, error='') %}
 <div class="media-field" data-media-field data-media-mode="url">
-    <input {% if id %}id="{{ id }}"{% endif %} name="{{ name }}" type="text" value="{{ value|default('') }}" {% if required %}required{% endif %} class="admin-input {% if error %}border-red-500{% endif %}" data-media-input>
+    <input {% if id %}id="{{ id }}"{% endif %} name="{{ name }}" type="text" value="{{ value|default('') }}" {% if required %}required{% endif %} class="admin-input {% if error %}border-red-500{% endif %}" data-media-input {% if not permissions['media.view'] and not permissions['media.upload'] %}readonly{% endif %}>
     {{ picker_controls() }}
 </div>
 {% endmacro %}

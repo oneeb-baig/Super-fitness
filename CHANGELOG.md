@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Blog module and granular blog permissions
+
+- Added a dedicated `blogs` SQLite table and forward migration, typed model/service, published-only public API routes, and CMS list/create/edit/delete/publication screens at `/admin/blogs`.
+- Added Astro `/blogs` and `/blogs/{slug}` routes using the existing global Header/Footer. The three existing cards are retained as published placeholders with empty bodies, so their links remain disabled until content is added; the Homepage does not make an additional blog API request.
+- Added `blogs.view`, `blogs.create`, `blogs.edit`, `blogs.delete`, `blogs.publish`, and `blogs.unpublish`. Super Admin/Admin receive full access, Moderator receives view/create/edit with publishing requiring a grant, and Product Manager receives no blog access. Backend middleware and sidebar visibility use the same effective permissions.
+- Added one-time, idempotent seed markers for blog placeholders, Header navigation, and the RBAC upgrade so later administrator changes are preserved. Verification passed: 65 backend tests, strict formatting/check/Clippy, Astro checks across 34 files, and the production build. The persistent blog migration/seed and normal backend/SSR restart were completed with approval; read-only verification found 73 permissions and three placeholders, and the rendered blog smoke checks passed. No commit, push, or deployment was performed.
+
+### Complete RBAC foundation
+
+- Added four seeded system roles, granular module permissions, individual allow/deny overrides, protected Super Admin safeguards, suspended-account enforcement, and reusable authorization services for future AI/MCP integrations. The AI agent and MCP server are not included.
+- Added the forward SQLite RBAC migration for last-login metadata, role/permission protection fields, user overrides, and audit logs. Seeding is idempotent and preserves later administrator changes.
+- Added CMS Users, Roles & permissions, and Audit screens with permission-filtered navigation/actions, protected user/role operations, critical-setting redaction, and CSV audit export.
+- Verification passed: 60 isolated backend tests, strict formatting/check/Clippy, Astro checks across 31 files with zero diagnostics, and the production build. With approval, the persistent RBAC migration/seed and normal backend/SSR restart were completed; read-only database and live smoke checks passed. No commit, push, or deployment was performed.
+
 ### Product details CMS template and order fulfilment actions
 
 - Product detail pages now use the main global Header and Footer rather than compact variants. The reusable **Product details** template is registered in CMS Pages with editable `product_summary` and `product_information` sections; each page still receives live data from its product slug.

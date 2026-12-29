@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use laravel::broadcast::__serde_json::Value;
 use laravel::db::{self, col};
 use laravel::time::Timestamp;
 
@@ -8,6 +9,12 @@ use crate::cms::{self, registry};
 #[derive(db::FromRow)]
 struct IdRow {
     id: i64,
+}
+
+#[derive(db::FromRow)]
+struct GlobalDocumentRow {
+    id: i64,
+    document: String,
 }
 
 struct MockProduct {
@@ -228,16 +235,44 @@ const CATEGORIES: &[(&str, &str, Option<&str>, &str)] = &[
     ),
 ];
 
+/// Existing homepage cards are retained as blog placeholders. Their bodies are
+/// intentionally empty so the public detail links remain disabled.
+const BLOGS: &[(&str, &str, &str, &str)] = &[
+    (
+        "fit-club-vegas-henderson",
+        "Inside Fit Club Vegas-Henderson: Ryan Diaz’s 10,000 sq. ft. retro powerhouse",
+        "/images/photos/fit-club-vegas.webp",
+        "Inside Fit Club Vegas-Henderson retro powerhouse",
+    ),
+    (
+        "alphaland-gym-upgrade",
+        "Behind the scenes: Christian Guzman upgrades Alphaland",
+        "/images/photos/alphaland.webp",
+        "Christian Guzman upgrades Alphaland gym equipment",
+    ),
+    (
+        "muscle-beach-miami",
+        "Touring Muscle Beach Miami",
+        "/images/photos/muscle-beach.webp",
+        "Touring Muscle Beach Miami gym equipment event",
+    ),
+];
+
 /// Runs the initial import transactionally. Later runs only register newly added
 /// templates; existing pages, sections, and administrator edits are left untouched.
 pub async fn run() -> laravel::Result<()> {
     if setting_exists("cms_seed_version").await? {
-        return ensure_new_templates().await;
+        ensure_new_templates().await?;
+        ensure_blogs().await?;
+        ensure_blog_navigation().await?;
+        return crate::rbac::seed_defaults().await;
     }
 
     db::transaction(async |_tx| {
         seed_catalog().await?;
         seed_content().await?;
+        ensure_blogs().await?;
+        ensure_blog_navigation().await?;
         let mut marker = BTreeMap::new();
         marker.insert("version".to_owned(), "1".to_owned());
         db::table("website_settings")
@@ -250,7 +285,8 @@ pub async fn run() -> laravel::Result<()> {
             .await?;
         Ok(())
     })
-    .await
+    .await?;
+    crate::rbac::seed_defaults().await
 }
 
 pub async fn seed_catalog() -> laravel::Result<()> {
@@ -362,6 +398,36 @@ async fn ensure_media(path: &str, public_url: &str) -> laravel::Result<i64> {
             "id",
         )
         .await
+}
+
+pub async fn ensure_blogs() -> laravel::Result<()> {
+    if setting_exists("blog_seed_version").await? {
+        return Ok(());
+    }
+    for (slug, title, image, alt) in BLOGS {
+        if id_by("blogs", "slug", slug).await?.is_some() {
+            continue;
+        }
+        let media_id = ensure_media(image, image).await?;
+        let now = laravel::now().timestamp();
+        db::table("blogs")
+            .insert(db::values! {
+                title: (*title).to_owned(),
+                slug: (*slug).to_owned(),
+                eyebrow: Some("Gym tour".to_owned()),
+                excerpt: Option::<String>::None,
+                body: Option::<String>::None,
+                image_media_id: Some(media_id),
+                image_alt: Some((*alt).to_owned()),
+                status: "published",
+                published_at: Some(now),
+                created_at: now,
+                updated_at: now,
+            })
+            .await?;
+    }
+    mark_seed("blog_seed_version").await?;
+    Ok(())
 }
 
 async fn ensure_category(
@@ -564,6 +630,60 @@ async fn ensure_global(
     Ok(())
 }
 
+async fn ensure_blog_navigation() -> laravel::Result<()> {
+    if setting_exists("blog_navigation_seed_version").await? {
+        return Ok(());
+    }
+    let row: Option<GlobalDocumentRow> = db::table("global_content")
+        .filter(col("content_key").eq("header"))
+        .select(["id", "document"])
+        .first()
+        .await?;
+    let Some(row) = row else {
+        return Ok(());
+    };
+    let mut document = cms::parse_json(&row.document)?;
+    let Some(navigation) = document.get_mut("navigation").and_then(Value::as_array_mut) else {
+        return Ok(());
+    };
+    let has_blog_link = navigation.iter().any(|item| {
+        item.get("label")
+            .and_then(Value::as_str)
+            .is_some_and(|label| label.eq_ignore_ascii_case("blogs"))
+            || item.get("url").and_then(Value::as_str) == Some("/blogs")
+    });
+    if has_blog_link {
+        return mark_seed("blog_navigation_seed_version").await;
+    }
+
+    navigation.push(nav("BLOGS", "/blogs", true));
+    let encoded = cms::json_string(&document)?;
+    db::table("global_content")
+        .filter(col("id").eq(row.id))
+        .update(db::values! {
+            document: encoded,
+            updated_at: laravel::now(),
+        })
+        .await?;
+    mark_seed("blog_navigation_seed_version").await?;
+    Ok(())
+}
+
+async fn mark_seed(key: &str) -> laravel::Result<()> {
+    db::table("website_settings")
+        .insert(db::values! {
+            setting_key: key.to_owned(),
+            setting_value: db::Json(BTreeMap::from([(
+                "version".to_owned(),
+                "1".to_owned(),
+            )])),
+            created_at: laravel::now(),
+            updated_at: laravel::now(),
+        })
+        .await?;
+    Ok(())
+}
+
 fn header_document() -> laravel::broadcast::__serde_json::Value {
     use laravel::broadcast::__serde_json::Value;
     cms::object(vec![
@@ -586,6 +706,7 @@ fn header_document() -> laravel::broadcast::__serde_json::Value {
             "navigation",
             Value::Array(vec![
                 nav("HOME", "/", true),
+                nav("BLOGS", "/blogs", true),
                 nav("ABOUT", "", true),
                 nav("SELL EQUIPMENT", "/#sell", true),
                 nav("SHIPPING QUOTE", "/#delivery", true),

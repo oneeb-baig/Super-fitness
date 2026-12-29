@@ -37,6 +37,7 @@
                     <td>{{ order.total_display }}</td>
                     <td>{{ order.created_at }}</td>
                     <td>
+                        {% if permissions['orders.update_status'] %}
                         {% if order.status == 'pending_review' or order.status == 'confirmed' %}
                         <form method="POST" action="/admin/orders/{{ order.id }}/status" class="order-status-form">
                             {{ csrf_field() }}
@@ -51,6 +52,7 @@
                         </form>
                         {% else %}
                         <span class="text-sm text-slate-500">No action</span>
+                        {% endif %}
                         {% endif %}
                     </td>
                 </tr>

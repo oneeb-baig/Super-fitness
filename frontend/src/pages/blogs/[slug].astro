@@ -1,0 +1,47 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { blogService } from '../../services/blogs';
+
+const slug = Astro.params.slug ?? '';
+const requestedBlog = slug ? await blogService.getPublishedBySlug(slug) : undefined;
+const availableBlog = requestedBlog?.body?.trim() && requestedBlog.slug ? requestedBlog : undefined;
+if (!availableBlog) Astro.response.status = 404;
+
+const title = availableBlog ? `${availableBlog.title} | Super Fitness` : 'Blog post unavailable | Super Fitness';
+const description = availableBlog?.excerpt || 'Read news and updates from Super Fitness.';
+---
+
+<Layout
+  title={title}
+  description={description}
+  headerVariant="compact"
+  footerVariant="compact"
+  bodyClass="blog-page blog-detail-page"
+  ogImage={availableBlog?.image || undefined}
+  ogTitle={availableBlog?.title}
+  ogDescription={availableBlog?.excerpt}
+>
+  {availableBlog ? (
+    <article class="container-sf blog-detail">
+      <nav class="product-breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Home</a><span aria-hidden="true">/</span><a href="/blogs">Blogs</a><span aria-hidden="true">/</span><span>{availableBlog.title}</span>
+      </nav>
+      {availableBlog.image && (
+        <img class="blog-detail-image" src={availableBlog.image} alt={availableBlog.imageAlt || availableBlog.title} width="1200" height="675" loading="eager" decoding="async" />
+      )}
+      <header class="blog-detail-header">
+        {availableBlog.eyebrow && <p class="eyebrow">{availableBlog.eyebrow}</p>}
+        <h1 class="font-display">{availableBlog.title}</h1>
+        {availableBlog.excerpt && <p class="blog-detail-excerpt">{availableBlog.excerpt}</p>}
+      </header>
+      <div class="blog-detail-body">{availableBlog.body}</div>
+      <a class="btn btn-yellow" href="/blogs">Back to blogs</a>
+    </article>
+  ) : (
+    <section class="container-sf empty-state blog-unavailable">
+      <h1 class="font-display">This blog post is not available yet.</h1>
+      <p>Its content has not been published, or the link is still pending.</p>
+      <a class="btn btn-yellow" href="/blogs">Return to blogs</a>
+    </section>
+  )}
+</Layout>

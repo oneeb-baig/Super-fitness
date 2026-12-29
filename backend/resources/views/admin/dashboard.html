@@ -3,34 +3,23 @@
 {% block heading %}Dashboard{% endblock %}
 {% block content %}
 <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
-    <div>
-        <p class="eyebrow">Overview</p>
-        <h2 class="text-2xl font-black tracking-tight">Welcome, {{ name }}</h2>
-        <p class="mt-1 text-sm text-slate-600">Manage products, inventory, pages, and media from one place.</p>
-    </div>
-    <a href="/admin/products/create" class="admin-button-primary">Add product</a>
+    <div><p class="eyebrow">Overview</p><h2 class="text-2xl font-black tracking-tight">Welcome, {{ name }}</h2><p class="mt-1 text-sm text-slate-600">Only modules permitted for your role are shown here.</p></div>
+    {% if permissions['products.create'] %}<a href="/admin/products/create" class="admin-button-primary">Add product</a>{% endif %}
 </div>
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-    <a href="/admin/products" class="admin-stat"><span>Products</span><strong>{{ products }}</strong></a>
-    <a href="/admin/categories" class="admin-stat"><span>Categories</span><strong>{{ categories }}</strong></a>
-    <a href="/admin/brands" class="admin-stat"><span>Brands</span><strong>{{ brands }}</strong></a>
-    <a href="/admin/pages" class="admin-stat"><span>Pages</span><strong>{{ pages }}</strong></a>
-    <a href="/admin/media" class="admin-stat"><span>Media</span><strong>{{ media }}</strong></a>
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+    {% if permissions['products.view'] %}<a href="/admin/products" class="admin-stat"><span>Products</span><strong>{{ products }}</strong></a>{% endif %}
+    {% if permissions['categories.view'] %}<a href="/admin/categories" class="admin-stat"><span>Categories</span><strong>{{ categories }}</strong></a>{% endif %}
+    {% if permissions['brands.view'] %}<a href="/admin/brands" class="admin-stat"><span>Brands</span><strong>{{ brands }}</strong></a>{% endif %}
+    {% if permissions['pages.view'] %}<a href="/admin/pages" class="admin-stat"><span>Pages</span><strong>{{ pages }}</strong></a>{% endif %}
+    {% if permissions['blogs.view'] %}<a href="/admin/blogs" class="admin-stat"><span>Blogs</span><strong>{{ blogs }}</strong></a>{% endif %}
+    {% if permissions['media.view'] %}<a href="/admin/media" class="admin-stat"><span>Media</span><strong>{{ media }}</strong></a>{% endif %}
 </div>
+{% if permissions['products.view'] %}
 <section class="mt-8 rounded-2xl border border-slate-200 bg-white overflow-hidden">
-    <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-        <h3 class="font-bold">Recent products</h3>
-        <a href="/admin/products" class="text-sm font-semibold text-slate-600 hover:text-slate-950">View all</a>
-    </div>
+    <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4"><h3 class="font-bold">Recent products</h3><a href="/admin/products" class="text-sm font-semibold text-slate-600 hover:text-slate-950">View all</a></div>
     <div class="divide-y divide-slate-100">
-        {% for product in recent_products %}
-            <a href="/admin/products/{{ product.id }}/edit" class="flex items-center gap-4 px-5 py-4 hover:bg-slate-50">
-                <div class="min-w-0 flex-1"><p class="font-semibold truncate">{{ product.name }}</p><p class="text-xs text-slate-500">{{ product.sku }}</p></div>
-                <span class="admin-badge">{{ product.status|replace('_', ' ')|title }}</span>
-            </a>
-        {% else %}
-            <p class="px-5 py-8 text-sm text-slate-500">No products yet. Create the first product to get started.</p>
-        {% endfor %}
+        {% for product in recent_products %}<a href="{{ '/admin/products/' ~ product.id ~ '/edit' if permissions['products.edit'] else '/admin/products' }}" class="flex items-center gap-4 px-5 py-4 hover:bg-slate-50"><div class="min-w-0 flex-1"><p class="font-semibold truncate">{{ product.name }}</p><p class="text-xs text-slate-500">{{ product.sku }}</p></div><span class="admin-badge">{{ product.status|replace('_', ' ')|title }}</span></a>{% else %}<p class="px-5 py-8 text-sm text-slate-500">No products yet.</p>{% endfor %}
     </div>
 </section>
+{% endif %}
 {% endblock %}

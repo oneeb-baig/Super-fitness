@@ -142,6 +142,27 @@ pub struct CatalogListResponse {
 
 #[derive(Serialize)]
 #[serde(crate = "::laravel::model::__serde", rename_all = "camelCase")]
+pub struct BlogResponse {
+    pub id: String,
+    pub title: String,
+    pub slug: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eyebrow: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub excerpt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
+    pub image: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image_alt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub published_at: Option<Timestamp>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+#[derive(Serialize)]
+#[serde(crate = "::laravel::model::__serde", rename_all = "camelCase")]
 pub struct PageSectionResponse {
     pub id: String,
     pub key: String,

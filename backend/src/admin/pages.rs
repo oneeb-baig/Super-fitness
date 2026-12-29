@@ -1,5 +1,8 @@
 use std::collections::BTreeMap;
 
+use std::collections::BTreeSet;
+
+use laravel::auth::Auth;
 use laravel::broadcast::__serde_json::Value;
 use laravel::db::{self, col};
 use laravel::model::__serde::Serialize;
@@ -10,7 +13,8 @@ use laravel::view::View;
 use crate::cms::documents;
 use crate::cms::registry;
 use crate::cms::{self, object, string};
-use crate::models::Page;
+use crate::models::{Page, User};
+use crate::rbac;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -80,6 +84,11 @@ struct SectionRow {
     content: String,
 }
 
+#[derive(db::FromRow)]
+struct SectionIdRow {
+    id: i64,
+}
+
 pub async fn index() -> laravel::Result<View> {
     let pages: Vec<PageRow> = db::table("pages")
         .order_by("title")
@@ -89,15 +98,20 @@ pub async fn index() -> laravel::Result<View> {
     Ok(view("admin.pages.index", data! { page => "pages", pages }))
 }
 
-pub async fn create(request: Request) -> laravel::Result<View> {
-    page_form(None, &request).await
+pub async fn create(auth: Auth<User>, request: Request) -> laravel::Result<View> {
+    let actor = auth.user().await?.or_abort(401)?;
+    page_form(None, &request, &actor).await
 }
 
-pub async fn store(Valid(form): Valid<PageInput>) -> laravel::Result<Redirect> {
+pub async fn store(auth: Auth<User>, Valid(form): Valid<PageInput>) -> laravel::Result<Redirect> {
+    let actor = auth.user().await?.or_abort(401)?;
     let template_id = resolve_template(&form).await?;
     let slug = resolve_slug(form.slug.as_deref(), &form.title, template_id.as_deref());
     ensure_unique_slug(&slug, None).await?;
     let status = publication_status(&form);
+    ensure_page_publication(&actor, None, &status).await?;
+    ensure_page_seo_access(&actor, None, &form).await?;
+    ensure_page_sections_access(&actor, None, &form, template_id.is_some()).await?;
     let structured = template_id.is_some();
     let sections = if structured {
         build_submitted_sections(template_id.as_deref().unwrap_or_default(), &form.sections).await?
@@ -111,6 +125,17 @@ pub async fn store(Valid(form): Valid<PageInput>) -> laravel::Result<Redirect> {
     let template_id = template_id.unwrap_or_else(|| "default".to_owned());
     let published_at = (status == "published").then(laravel::now);
     let body = if structured { None } else { form.body.clone() };
+    let can_edit_seo = rbac::has_permission(&actor, "seo.edit").await?;
+    let seo_title = if can_edit_seo {
+        form.seo_title.clone()
+    } else {
+        None
+    };
+    let seo_description = if can_edit_seo {
+        form.seo_description.clone()
+    } else {
+        None
+    };
 
     db::transaction(async |_tx| {
         let page_id = db::table("pages")
@@ -120,8 +145,8 @@ pub async fn store(Valid(form): Valid<PageInput>) -> laravel::Result<Redirect> {
                     slug: slug.clone(),
                     body: body.clone(),
                     status: status.clone(),
-                    seo_title: form.seo_title.clone(),
-                    seo_description: form.seo_description.clone(),
+                    seo_title: seo_title.clone(),
+                    seo_description: seo_description.clone(),
                     template_id: template_id.clone(),
                     schema_version: schema_version,
                     published_at: published_at,
@@ -140,24 +165,45 @@ pub async fn store(Valid(form): Valid<PageInput>) -> laravel::Result<Redirect> {
     Ok(Redirect::to("/admin/pages").with("status", "Page created."))
 }
 
-pub async fn edit(Params(id): Params<i64>, request: Request) -> laravel::Result<View> {
+pub async fn edit(
+    Params(id): Params<i64>,
+    auth: Auth<User>,
+    request: Request,
+) -> laravel::Result<View> {
+    let actor = auth.user().await?.or_abort(401)?;
     let page: Option<PageRow> = db::table("pages").filter(col("id").eq(id)).first().await?;
     let page = page.or_abort(404)?;
-    page_form(Some(page), &request).await
+    page_form(Some(page), &request, &actor).await
 }
 
 pub async fn update(
     Params(id): Params<i64>,
+    auth: Auth<User>,
     Valid(form): Valid<PageInput>,
 ) -> laravel::Result<Redirect> {
+    let actor = auth.user().await?.or_abort(401)?;
     let existing: Option<PageRow> = db::table("pages").filter(col("id").eq(id)).first().await?;
     let existing = existing.or_abort(404)?;
     let template_id = resolve_template(&form).await?;
     let slug = resolve_slug(form.slug.as_deref(), &form.title, template_id.as_deref());
     ensure_unique_slug(&slug, Some(id)).await?;
     let status = publication_status(&form);
+    ensure_page_publication(&actor, Some(&existing), &status).await?;
+    ensure_page_seo_access(&actor, Some(&existing), &form).await?;
+    let changing_template = template_id.as_deref() != Some(existing.template_id.as_str());
+    let preserve_sections = template_id.is_some()
+        && !changing_template
+        && form.sections.is_empty()
+        && form.move_section.is_none();
+    ensure_page_sections_access(
+        &actor,
+        Some(id),
+        &form,
+        template_id.is_some() && !preserve_sections,
+    )
+    .await?;
     let structured = template_id.is_some();
-    let mut sections = if structured {
+    let mut sections = if structured && !preserve_sections {
         build_submitted_sections(template_id.as_deref().unwrap_or_default(), &form.sections).await?
     } else {
         Vec::new()
@@ -171,6 +217,17 @@ pub async fn update(
     let schema_version = template
         .as_ref()
         .map_or(existing.schema_version, |template| template.schema_version);
+    let can_edit_seo = rbac::has_permission(&actor, "seo.edit").await?;
+    let seo_title = if can_edit_seo {
+        form.seo_title.clone()
+    } else {
+        existing.seo_title.clone()
+    };
+    let seo_description = if can_edit_seo {
+        form.seo_description.clone()
+    } else {
+        existing.seo_description.clone()
+    };
     let template_id = template_id.unwrap_or(existing.template_id);
     let published_at = (status == "published").then(laravel::now);
     let body = if structured { None } else { form.body.clone() };
@@ -183,15 +240,15 @@ pub async fn update(
                 slug: slug.clone(),
                 body: body.clone(),
                 status: status.clone(),
-                seo_title: form.seo_title.clone(),
-                seo_description: form.seo_description.clone(),
+                seo_title: seo_title.clone(),
+                seo_description: seo_description.clone(),
                 template_id: template_id.clone(),
                 schema_version: schema_version,
                 published_at: published_at,
                 updated_at: laravel::now(),
             })
             .await?;
-        if structured {
+        if structured && !preserve_sections {
             db::table("page_sections")
                 .filter(col("page_id").eq(id))
                 .delete()
@@ -212,7 +269,107 @@ pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
     Ok(Redirect::to("/admin/pages").with("status", "Page deleted."))
 }
 
-async fn page_form(page: Option<PageRow>, request: &Request) -> laravel::Result<View> {
+async fn ensure_page_publication(
+    actor: &User,
+    existing: Option<&PageRow>,
+    new_status: &str,
+) -> laravel::Result<()> {
+    let old_status = existing.map(|page| page.status.as_str());
+    if old_status == Some(new_status) {
+        return Ok(());
+    }
+    if new_status == "published" && old_status != Some("published") {
+        rbac::authorize(actor, "pages.publish").await?;
+    }
+    if (old_status == Some("published") && new_status != "published")
+        || (new_status == "unpublished" && old_status != Some("unpublished"))
+    {
+        rbac::authorize(actor, "pages.unpublish").await?;
+    }
+    Ok(())
+}
+
+async fn ensure_page_seo_access(
+    actor: &User,
+    existing: Option<&PageRow>,
+    form: &PageInput,
+) -> laravel::Result<()> {
+    let can_edit = rbac::has_permission(actor, "seo.edit").await?;
+    let changed = match existing {
+        Some(page) => {
+            let title_changed = form.seo_title.as_deref() != page.seo_title.as_deref();
+            let description_changed =
+                form.seo_description.as_deref() != page.seo_description.as_deref();
+            if can_edit {
+                title_changed || description_changed
+            } else {
+                (form.seo_title.is_some() && title_changed)
+                    || (form.seo_description.is_some() && description_changed)
+            }
+        }
+        None => {
+            form.seo_title
+                .as_deref()
+                .is_some_and(|value| !value.trim().is_empty())
+                || form
+                    .seo_description
+                    .as_deref()
+                    .is_some_and(|value| !value.trim().is_empty())
+        }
+    };
+    if changed {
+        rbac::authorize(actor, "seo.edit").await?;
+    }
+    Ok(())
+}
+
+async fn ensure_page_sections_access(
+    actor: &User,
+    page_id: Option<i64>,
+    form: &PageInput,
+    structured: bool,
+) -> laravel::Result<()> {
+    if !structured {
+        return Ok(());
+    }
+    let Some(page_id) = page_id else {
+        return rbac::authorize(actor, "page_sections.create").await;
+    };
+
+    let existing: Vec<SectionIdRow> = db::table("page_sections")
+        .filter(col("page_id").eq(page_id))
+        .select(["id"])
+        .get()
+        .await?;
+    let existing_ids = existing
+        .into_iter()
+        .map(|row| row.id)
+        .collect::<BTreeSet<_>>();
+    let submitted_ids = form
+        .sections
+        .iter()
+        .filter_map(|section| section.id)
+        .collect::<BTreeSet<_>>();
+    if existing_ids.difference(&submitted_ids).next().is_some() {
+        rbac::authorize(actor, "page_sections.delete").await?;
+    }
+    if form.sections.iter().any(|section| section.id.is_none()) {
+        rbac::authorize(actor, "page_sections.create").await?;
+    }
+    if form.move_section.is_some() {
+        rbac::authorize(actor, "page_sections.reorder").await?;
+    }
+    if !form.sections.is_empty() {
+        rbac::authorize(actor, "page_sections.edit").await?;
+    }
+    Ok(())
+}
+
+async fn page_form(
+    page: Option<PageRow>,
+    request: &Request,
+    actor: &User,
+) -> laravel::Result<View> {
     let templates = registry::templates()
         .iter()
         .map(|template| {
@@ -232,7 +389,10 @@ async fn page_form(page: Option<PageRow>, request: &Request) -> laravel::Result<
         .as_deref()
         .or(page.as_ref().map(|page| page.template_id.as_str()))
         .unwrap_or("home");
-    let sections = if let Some(old_sections) = request.old::<Value>("sections") {
+    let can_view_sections = rbac::has_permission(actor, "page_sections.view").await?;
+    let sections = if !can_view_sections {
+        Vec::new()
+    } else if let Some(old_sections) = request.old::<Value>("sections") {
         let input = documents::list_from_value(&old_sections)
             .iter()
             .filter_map(old_section)
@@ -251,6 +411,16 @@ async fn page_form(page: Option<PageRow>, request: &Request) -> laravel::Result<
             cms_page => page,
             templates => templates,
             editor_sections => sections,
+            can_view_sections,
+            can_edit_sections => rbac::has_permission(actor, "page_sections.edit").await?,
+            can_reorder_sections => rbac::has_permission(actor, "page_sections.reorder").await?,
+            can_publish => rbac::has_permission(actor, "pages.publish").await?,
+            can_unpublish => rbac::has_permission(actor, "pages.unpublish").await?,
+            can_view_seo => rbac::has_permission(actor, "seo.view").await?,
+            can_edit_seo => rbac::has_permission(actor, "seo.edit").await?,
+            can_media_view => rbac::has_permission(actor, "media.view").await?,
+            can_media_upload => rbac::has_permission(actor, "media.upload").await?,
+            can_media_edit => rbac::has_permission(actor, "media.edit").await?,
         },
     ))
 }

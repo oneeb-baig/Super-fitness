@@ -1,0 +1,21 @@
+{% extends "layouts.admin" %}
+{% block title %}Roles & permissions{% endblock %}
+{% block heading %}Roles & permissions{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div><p class="eyebrow">Authorization</p><h2 class="text-2xl font-black tracking-tight">Roles & permissions</h2><p class="mt-1 text-sm text-slate-600">System roles are protected. Super Admin can customize grants without weakening protected security boundaries.</p></div>
+    {% if permissions['roles.create'] and actor_is_super %}<a href="/admin/roles/create" class="admin-button-primary">Create role</a>{% endif %}
+</div>
+<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div class="overflow-x-auto"><table class="admin-table"><thead><tr><th>Role</th><th>Type</th><th>Users</th><th>Granted permissions</th><th class="text-right">Actions</th></tr></thead><tbody class="divide-y divide-slate-100">
+        {% for role in roles %}<tr>
+            <td><p class="font-semibold">{{ role.name }}</p><p class="text-xs text-slate-500"><code>{{ role.slug }}</code></p>{% if role.description %}<p class="mt-1 text-xs text-slate-500">{{ role.description }}</p>{% endif %}</td>
+            <td>{% if role.is_system %}<span class="admin-badge">System</span>{% else %}<span class="admin-badge">Custom</span>{% endif %}{% if role.is_protected %}<p class="mt-1 text-xs font-semibold text-amber-700">Protected</p>{% endif %}</td>
+            <td>{{ role.user_count }}</td>
+            <td><details><summary class="cursor-pointer text-sm font-semibold">{{ role.permission_labels|length }} grants</summary><div class="mt-2 flex max-w-md flex-wrap gap-1">{% for label in role.permission_labels %}<span class="admin-badge">{{ label }}</span>{% else %}<span class="text-xs text-slate-500">No grants</span>{% endfor %}</div></details></td>
+            <td><div class="flex justify-end gap-2">{% if permissions['roles.edit'] and actor_is_super %}<a href="/admin/roles/{{ role.id }}/edit" class="admin-button-secondary">Edit permissions</a>{% endif %}{% if permissions['roles.delete'] and actor_is_super and not role.is_system and not role.is_protected %}<form method="POST" action="/admin/roles/{{ role.id }}/delete" data-confirm="Delete this custom role? Users must be reassigned first.">{{ csrf_field() }}<button type="submit" class="admin-button-danger">Delete</button></form>{% endif %}</div></td>
+        </tr>{% else %}<tr><td colspan="5" class="px-5 py-10 text-center text-sm text-slate-500">No roles found.</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+<p class="admin-hint mt-4">Protected permissions include user deletion, role administration, AI/MCP credentials and connections, and critical security settings. They cannot be granted to lower roles.</p>
+{% endblock %}

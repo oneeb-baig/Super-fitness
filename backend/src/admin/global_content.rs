@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use laravel::auth::Auth;
 use laravel::broadcast::__serde_json::Value;
 use laravel::db::{self, col};
 use laravel::prelude::*;
@@ -8,6 +9,8 @@ use laravel::view::View;
 use crate::cms::documents::{self, FormMap};
 use crate::cms::registry;
 use crate::cms::{self, object, string};
+use crate::models::User;
+use crate::rbac;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -30,23 +33,35 @@ struct GlobalRow {
     updated_at: laravel::time::Timestamp,
 }
 
-pub async fn header(request: Request) -> laravel::Result<View> {
-    show("header", &request).await
+pub async fn header(auth: Auth<User>, request: Request) -> laravel::Result<View> {
+    let actor = auth.user().await?.or_abort(401)?;
+    show("header", &request, &actor).await
 }
 
-pub async fn footer(request: Request) -> laravel::Result<View> {
-    show("footer", &request).await
+pub async fn footer(auth: Auth<User>, request: Request) -> laravel::Result<View> {
+    let actor = auth.user().await?.or_abort(401)?;
+    show("footer", &request, &actor).await
 }
 
-pub async fn update_header(Valid(form): Valid<GlobalContentInput>) -> laravel::Result<Redirect> {
+pub async fn update_header(
+    auth: Auth<User>,
+    Valid(form): Valid<GlobalContentInput>,
+) -> laravel::Result<Redirect> {
+    let actor = auth.user().await?.or_abort(401)?;
+    rbac::authorize(&actor, "header.edit").await?;
     update("header", form).await
 }
 
-pub async fn update_footer(Valid(form): Valid<GlobalContentInput>) -> laravel::Result<Redirect> {
+pub async fn update_footer(
+    auth: Auth<User>,
+    Valid(form): Valid<GlobalContentInput>,
+) -> laravel::Result<Redirect> {
+    let actor = auth.user().await?.or_abort(401)?;
+    rbac::authorize(&actor, "footer.edit").await?;
     update("footer", form).await
 }
 
-async fn show(key: &str, request: &Request) -> laravel::Result<View> {
+async fn show(key: &str, request: &Request, actor: &User) -> laravel::Result<View> {
     let definition = registry::global_definition(key).or_abort(404)?;
     let row: Option<GlobalRow> = db::table("global_content")
         .filter(col("content_key").eq(key))
@@ -132,6 +147,7 @@ async fn show(key: &str, request: &Request) -> laravel::Result<View> {
             status => status,
             schema_version => schema_version,
             updated_at => updated_at,
+            can_edit => rbac::has_permission(actor, &format!("{key}.edit")).await?,
         },
     ))
 }

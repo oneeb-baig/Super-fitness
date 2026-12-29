@@ -1,0 +1,87 @@
+{% import "admin.media.field" as media_fields %}
+{% set editing = blog is not none %}
+{% block title %}{{ 'Edit blog' if editing else 'New blog' }}{% endblock %}
+{% block heading %}{{ 'Edit blog' if editing else 'New blog' }}{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/admin/blogs" class="text-sm font-semibold text-slate-600 hover:text-slate-950">← Back to blogs</a>
+    <h2 class="mt-2 text-2xl font-black tracking-tight">{{ blog.title if editing else 'Create a blog post' }}</h2>
+</div>
+{% if errors %}<div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">Please correct the highlighted fields.</div>{% endif %}
+<form method="POST" action="{{ '/admin/blogs/' ~ blog.id ~ '/update' if editing else '/admin/blogs' }}" class="space-y-6">
+    {{ csrf_field() }}
+    {% if editing %}<input type="hidden" name="_method" value="PUT">{% endif %}
+    <section class="admin-panel">
+        <h3 class="admin-section-title">Blog details</h3>
+        <div class="grid gap-5 md:grid-cols-2">
+            <div>
+                <label for="title" class="admin-label">Title *</label>
+                <input id="title" name="title" required maxlength="255" class="admin-input {% if error('title') %}border-red-500{% endif %}" value="{{ old('title', blog.title if editing else '') }}">
+                {% if error('title') %}<p class="admin-error">{{ error('title') }}</p>{% endif %}
+            </div>
+            <div>
+                <label for="slug" class="admin-label">Slug</label>
+                <input id="slug" name="slug" maxlength="255" class="admin-input {% if error('slug') %}border-red-500{% endif %}" value="{{ old('slug', blog.slug if editing else '') }}" placeholder="Generated from the title when blank">
+                <p class="admin-hint">Use letters, numbers, dashes, or underscores.</p>
+                {% if error('slug') %}<p class="admin-error">{{ error('slug') }}</p>{% endif %}
+            </div>
+            <div class="md:col-span-2">
+                <label for="eyebrow" class="admin-label">Eyebrow</label>
+                <input id="eyebrow" name="eyebrow" maxlength="255" class="admin-input" value="{{ old('eyebrow', blog.eyebrow if editing else '') }}" placeholder="Gym tour">
+                {% if error('eyebrow') %}<p class="admin-error">{{ error('eyebrow') }}</p>{% endif %}
+            </div>
+            <div class="md:col-span-2">
+                <label for="excerpt" class="admin-label">Excerpt</label>
+                <textarea id="excerpt" name="excerpt" rows="3" maxlength="2000" class="admin-input">{{ old('excerpt', blog.excerpt if editing else '') }}</textarea>
+                {% if error('excerpt') %}<p class="admin-error">{{ error('excerpt') }}</p>{% endif %}
+            </div>
+            <div class="md:col-span-2">
+                <label for="body" class="admin-label">Body</label>
+                <textarea id="body" name="body" rows="10" maxlength="100000" class="admin-input">{{ old('body', blog.body if editing else '') }}</textarea>
+                <p class="admin-hint">Leave the body empty to keep the public post link disabled. Add content to enable it.</p>
+                {% if error('body') %}<p class="admin-error">{{ error('body') }}</p>{% endif %}
+            </div>
+        </div>
+    </section>
+    <section class="admin-panel">
+        <h3 class="admin-section-title">Image and publication</h3>
+        <div class="grid gap-5 md:grid-cols-2">
+            <div class="md:col-span-2 media-field" data-media-field data-media-mode="id">
+                <label for="image_media_id" class="admin-label">Blog image</label>
+                {% if can_media_view %}
+                <select id="image_media_id" name="image_media_id" class="admin-input {% if error('image_media_id') %}border-red-500{% endif %}" data-media-input {% if not can_media_edit %}disabled{% endif %}>
+                    <option value="">No image</option>
+                    {% for asset in media_assets %}
+                        <option value="{{ asset.id }}" {% if old('image_media_id', blog.image_media_id if editing else '')|string == asset.id|string %}selected{% endif %}>Media #{{ asset.id }} · {{ asset.visibility }}{% if asset.public_url %} · {{ asset.public_url }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+                {% if not can_media_edit %}<input type="hidden" name="image_media_id" value="{{ old('image_media_id', blog.image_media_id if editing else '') }}">{% endif %}
+                {% if can_media_edit %}{{ media_fields.picker_controls() }}{% endif %}
+                {% else %}
+                <input type="hidden" name="image_media_id" value="{{ old('image_media_id', blog.image_media_id if editing else '') }}">
+                <p class="admin-hint">Media library access is required to choose or change this image.</p>
+                {% endif %}
+                {% if error('image_media_id') %}<p class="admin-error">{{ error('image_media_id') }}</p>{% endif %}
+            </div>
+            <div class="md:col-span-2">
+                <label for="image_alt" class="admin-label">Image alt text</label>
+                <input id="image_alt" name="image_alt" maxlength="255" class="admin-input" value="{{ old('image_alt', blog.image_alt if editing else '') }}">
+                {% if error('image_alt') %}<p class="admin-error">{{ error('image_alt') }}</p>{% endif %}
+            </div>
+            <div>
+                <label for="status" class="admin-label">Publication status *</label>
+                {% if can_manage_publication %}
+                <select id="status" name="status" required class="admin-input">
+                    {% for value in ['draft', 'published', 'unpublished'] %}<option value="{{ value }}" {% if old('status', blog.status if editing else 'draft') == value %}selected{% endif %}>{{ value|replace('_', ' ')|title }}</option>{% endfor %}
+                </select>
+                {% else %}
+                <input type="hidden" name="status" value="{{ old('status', blog.status if editing else 'draft') }}">
+                <p class="admin-hint mt-2">Publication changes require blogs.publish or blogs.unpublish.</p>
+                {% endif %}
+                {% if error('status') %}<p class="admin-error">{{ error('status') }}</p>{% endif %}
+            </div>
+        </div>
+    </section>
+    <div class="flex flex-wrap gap-3"><button type="submit" class="admin-button-primary">{{ 'Save changes' if editing else 'Create blog' }}</button><a href="/admin/blogs" class="admin-button-secondary">Cancel</a></div>
+</form>
+{% endblock %}

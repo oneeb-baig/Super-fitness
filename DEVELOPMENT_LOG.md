@@ -1,5 +1,12 @@
 # Development Log
 
+## 2026-12-29 — Blog module
+
+- Added the forward `2026_01_01_000009_create_blogs_table.rs` migration, `Blog` model, public blog service/API contracts, protected CMS handlers/routes/templates, and dashboard/sidebar entries.
+- Added Astro blog listing/detail pages and a blog API adapter. The three existing homepage cards remain as empty-body published placeholders with disabled links; content-ready posts receive detail links. The Homepage makes no additional blog API request.
+- Added six granular `blogs.*` permissions and role defaults: Super Admin/Admin full access, Moderator view/create/edit with publishing requiring a grant, Product Manager denied. Added one-time seed markers for placeholders, Header navigation, and RBAC upgrades to preserve administrator changes.
+- Verification passed: `cargo fmt --all -- --check`, `cargo check --locked`, strict Clippy, 65 backend tests (including five blog tests), Astro checks across 34 files with zero diagnostics, and the production build. With approval, applied the blog migration/seed and restarted the normal backend/SSR processes. Read-only verification found migration batch 5, 73 permissions, three empty-body placeholders, the expected 6/6/3/0 role grants, and all seed markers; a repeated seed preserved them. Rendered `/blogs`, Homepage, product, and guest CMS smoke checks passed. No commit, push, deployment, or persistent test order was created.
+
 ## 2026-12-23 — Dependency and toolchain setup
 
 - Created `frontend/package.json` and installed the approved Astro, Node adapter, TypeScript, Tailwind, HTMX, and Astro checking dependencies.
@@ -206,3 +213,11 @@
 - Added authenticated, CSRF-protected `POST /admin/orders/{id}/status` actions for **In process** (`processing`) and **Completed** (`completed`), with allowed-transition validation and no payment/refund behavior.
 - Verification passed: formatting, locked compilation, strict Clippy, and 49 backend tests (18 admin, 10 catalog, 12 CMS, 4 foundation, 5 order-request). Astro checks passed across 31 files with zero diagnostics and the production build passed.
 - Isolated production SSR and Chrome verified the global layout, both CMS sections, dynamic product content, and desktop/mobile rendering without horizontal page overflow. Temporary verification processes were stopped. After approval, the normal backend and production SSR processes were restarted; production checks returned `200` for the template API and product page, confirmed the global layout and both CMS sections, and rejected a guest status request with `403` without changing an order.
+
+## 2026-12-29 — Complete RBAC foundation
+
+- Added the forward RBAC migration for `users.last_login_at`, role/permission protection metadata, individual `user_permissions` allow/deny overrides, and non-sensitive `audit_logs`. Reused the existing users, sessions, login, and admin middleware rather than creating another authentication system.
+- Seeded Super Admin, Admin, Moderator, and Product Manager with granular module permissions and idempotent defaults. Added effective-permission resolution, protected Super Admin/last-admin safeguards, self-promotion prevention, suspended-session enforcement, and reusable authorization interfaces for future AI/MCP tools. The AI agent and MCP server were not implemented.
+- Added CMS Users, Roles & permissions, and Audit screens plus permission-filtered navigation/actions. Protected publication, SEO, media, product-image, Header/Footer, and critical-settings operations in backend handlers as well as routes.
+- Verification passed in isolated in-memory SQLite: formatting, locked compilation, strict Clippy, and 60 backend tests (18 admin, 10 catalog, 12 CMS, 4 foundation, 5 order-request, 11 RBAC). Astro checks passed across 31 files with zero diagnostics and the production build passed.
+- With approval, applied the RBAC migration and idempotent seed to the persistent database and restarted the normal backend/SSR processes. Read-only verification found four protected roles, 67 permissions, one existing Super Admin assignment, and the seed marker; live health/template/product checks returned `200`, guest JSON admin/audit checks returned `401`, and browser guests received `302`. No persistent test order, commit, push, or deployment was performed.

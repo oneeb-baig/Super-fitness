@@ -2,7 +2,7 @@
 
 ## Status
 
-The Laravel Rust backend provides published-only catalog, registered-page, and global Header/Footer APIs, plus authenticated admin/CMS routes. SQLite is the authoritative data source. Product order requests are implemented; cart, payment checkout, enquiries, and CSV operations are not implemented.
+The Laravel Rust backend provides published-only catalog, registered-page, blog, and global Header/Footer APIs, plus authenticated admin/CMS routes. SQLite is the authoritative data source. Product order requests are implemented; cart, payment checkout, enquiries, and CSV operations are not implemented.
 
 Health/version routes remain available:
 
@@ -19,6 +19,8 @@ Health/version routes remain available:
 | `GET` | `/api/v1/categories` | Categories with published-product listing counts |
 | `GET` | `/api/v1/brands` | Public brands |
 | `GET` | `/api/v1/conditions` | CMS-managed product conditions |
+| `GET` | `/api/v1/blogs` | Published blog listing, including disabled empty-body placeholders |
+| `GET` | `/api/v1/blogs/{slug}` | Published blog detail with non-empty body content |
 | `GET` | `/api/v1/pages` | Published registered/legacy pages |
 | `GET` | `/api/v1/pages/{slug}` | Published page by slug |
 | `GET` | `/api/v1/pages/home` | Homepage alias for the registered `home` page |
@@ -150,6 +152,10 @@ The example is illustrative. `GET /api/v1/products/{slug}` returns one product u
 - Brands return `id`, `name`, and `slug`.
 - Conditions return `id`, `name`, and `slug`.
 
+### Blogs
+
+`GET /api/v1/blogs` returns published blog objects with `id`, `title`, `slug`, optional `eyebrow`, `excerpt`, `body`, `image`, optional `imageAlt`, optional `publishedAt`, `createdAt`, and `updatedAt`. Empty-body placeholders are included in the listing so the frontend can render them without links. `GET /api/v1/blogs/{slug}` returns `404` for draft, unpublished, missing, or empty-body posts. Private media produces an empty `image` value and never exposes storage paths.
+
 ### Registered pages
 
 `GET /api/v1/pages/{slug}` and `/api/v1/pages` return page objects with:
@@ -190,7 +196,7 @@ The `document` object intentionally retains the registered schema's field keys, 
 
 ## Authenticated admin/CMS routes
 
-These routes require an authenticated session and `users.is_admin = true`; guests are redirected to login and non-administrators receive `403`.
+These routes require an authenticated, active session and the route’s specific effective permission. Browser guests use the existing login redirect; JSON guests receive `401`, and authenticated users without the required permission receive `403`. Suspended accounts are rejected even when an existing session cookie is reused.
 
 | Area | Routes |
 | --- | --- |
@@ -199,13 +205,27 @@ These routes require an authenticated session and `users.is_admin = true`; guest
 | Product images | `/admin/products/{id}/images`, `/admin/products/{id}/images/upload`, `/admin/product-images/{image_id}/update`, `/admin/product-images/{image_id}/delete` |
 | Taxonomy | `/admin/categories`, `/admin/brands`, `/admin/conditions` with create/edit/update/delete routes |
 | Pages | `/admin/pages` with create/edit/update/delete routes and section editor actions |
+| Blogs | `/admin/blogs` with create/edit/update/delete routes and publication checks |
 | Header | `GET /admin/header`, `POST /admin/header/update` |
 | Footer | `GET /admin/footer`, `POST /admin/footer/update` |
-| Orders | `GET /admin/orders` (authenticated read-only order-request list with customer and line-item details) |
-| Users foundation | `GET /admin/users` (read-only) |
+| Orders | `GET /admin/orders`; `POST /admin/orders/{id}/status` for permitted In process/Completed transitions |
+| Users | `/admin/users` with create/edit/update, suspend/reactivate/delete, and individual permission-override routes |
+| Roles and permissions | `/admin/roles` with create/edit/update/delete routes and grouped permission grants |
+| Audit | `GET /admin/audit` and `GET /admin/audit/export` |
 | Media | `/admin/media`, `/admin/media/{id}/preview`, `/admin/media/{id}/download`, `/admin/media/{id}/delete` |
 | Media picker | `GET /admin/media/library`, `POST /admin/media/library/upload` |
 | Settings | `/admin/settings`, `/admin/settings/{id}/update`, `/admin/settings/{id}/delete` |
+
+The default role matrix is:
+
+| Role | Default access |
+| --- | --- |
+| Super Admin | Full permission catalog, protected settings, users, roles, AI/MCP configuration foundations, and audit. The Super Admin role always retains full access. |
+| Admin | Regular product/taxonomy/page/blog/Header/Footer/SEO/media/order operations, permitted non-Super-Admin user management, role viewing, ordinary settings, and audit viewing. No AI/MCP credentials, protected role administration, or critical security settings. |
+| Moderator | Dashboard, page/section and blog draft editing, Header/Footer/SEO, and approved media upload/edit. No product, order, user, role, or system-settings administration; blog/page publishing requires separate grants. |
+| Product Manager | Dashboard, product editing, taxonomy/media, and order review/status updates. No page/homepage/blog/Header/Footer/SEO, user, role, AI/MCP, or system-settings administration. |
+
+Individual `allow` and `deny` overrides are resolved after role grants; explicit deny wins for non-Super-Admin users. Protected permissions cannot be granted to lower roles or lower-role users. Only Super Admin can create/promote/demote Super Admin accounts, and the last active Super Admin cannot be removed or demoted.
 
 Web forms use CSRF tokens and method spoofing for update routes. Private media downloads and inline CMS previews use authenticated admin routes; anonymous `/media/{id}` requests for private assets return `404`.
 
@@ -213,8 +233,10 @@ The media-picker library endpoint returns an array of camelCase presentation ite
 
 ## Errors
 
+- `401 Unauthorized`: unauthenticated JSON/API request.
+- `403 Forbidden`: authenticated user lacks the required effective permission or attempts a protected privileged operation.
 - `400 Bad Request`: invalid catalog query or pagination input.
-- `404 Not Found`: missing/non-published product, page, or global content; missing/private media requested anonymously.
+- `404 Not Found`: missing/non-published product, page, blog (including empty-body detail), or global content; missing/private media requested anonymously.
 - `422 Unprocessable Entity`: invalid CMS input, content schema, or order-request input.
 - `429 Too Many Requests`: the order-request throttle has been exceeded.
 - `500 Internal Server Error`: unexpected database/server failure; internal details are not public contract data.
@@ -225,4 +247,4 @@ Public responses use only media rows with `visibility = 'public'`. A stored publ
 
 ## Deferred API work
 
-Content-version cache invalidation, durable login throttling, server-side cart, payment checkout, customer enquiry forms, CSV import/export, full customer/order administration, and production media/proxy configuration remain deferred. Astro consumes these public contracts through `frontend/src/services` without exposing backend secrets.
+Content-version cache invalidation, durable login throttling, server-side cart, payment checkout, customer enquiry forms, public customer account registration, full order administration, and production media/proxy configuration remain deferred. Audit CSV export is implemented for authorized CMS users. Astro consumes these public contracts through `frontend/src/services` without exposing backend secrets.

@@ -1,0 +1,63 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { loadPublishedBlogs } from '../services/blogs';
+import type { Blog } from '../types';
+
+const blogs = await loadPublishedBlogs();
+const blogUrl = (slug: string) => `/blogs/${encodeURIComponent(slug)}`;
+const hasContent = (blog: Blog) => Boolean(blog.slug && blog.body?.trim());
+---
+
+<Layout
+  title="News & Blogs | Super Fitness"
+  description="Gym tours, equipment news, and updates from Super Fitness."
+  headerVariant="compact"
+  footerVariant="compact"
+  bodyClass="blog-page"
+>
+  <section class="container-sf blog-index" aria-labelledby="blog-index-title">
+    <nav class="product-breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><span>Blogs</span>
+    </nav>
+    <header class="blog-index-header">
+      <p class="eyebrow">Latest news &amp; blogs</p>
+      <h1 id="blog-index-title" class="font-display">News &amp; blogs</h1>
+      <p>New blog content is coming soon.</p>
+    </header>
+
+    {blogs.length > 0 ? (
+      <div class="home-photo-grid blog-grid">
+        {blogs.map((blog) => {
+          const ready = hasContent(blog);
+          return (
+            <article class="home-photo-card blog-card">
+              {blog.image ? (
+                <img src={blog.image} alt={blog.imageAlt || blog.title} width="668" height="360" loading="lazy" decoding="async" />
+              ) : (
+                <div class="blog-image-empty">No image available</div>
+              )}
+              <div class="home-photo-body">
+                {blog.eyebrow && <p class="home-photo-eyebrow">{blog.eyebrow}</p>}
+                <h3 class="font-display">
+                  {ready ? <a href={blogUrl(blog.slug)}>{blog.title}</a> : blog.title}
+                </h3>
+                {blog.excerpt && <p class="blog-excerpt">{blog.excerpt}</p>}
+                {ready ? (
+                  <a class="blog-read-link" href={blogUrl(blog.slug)}>Read article</a>
+                ) : (
+                  <p class="blog-pending">Content coming soon</p>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    ) : (
+      <div class="empty-state">
+        <h2 class="font-display">No blog posts yet</h2>
+        <p>Published blog posts will appear here.</p>
+        <a class="btn btn-yellow" href="/">Return to the homepage</a>
+      </div>
+    )}
+  </section>
+</Layout>
