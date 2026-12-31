@@ -17,7 +17,7 @@
 .inventory-page .font-display {
   font-family: Impact, "Arial Narrow", "Roboto Condensed", sans-serif;
   font-weight: 900;
-  letter-spacing: -0.035em;
+  letter-spacing: 0.08em;
 }
 
 .home-page .product-title,
@@ -2478,4 +2478,192 @@
   .sidebar-category-option {
     min-height: 44px;
   }
+}
+
+/* Responsive hero line breaks and readable mobile headings. */
+.home-hero-word {
+  display: inline;
+}
+
+.home-hero-break-desktop,
+.home-hero-break-mobile {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .home-hero h1 {
+    line-height: 1.08;
+  }
+
+  .home-hero-break-mobile {
+    display: inline;
+  }
+
+  .home-section-title,
+  .home-featured-card h3,
+  .inventory-title {
+    line-height: 1.08;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-hero-break-desktop {
+    display: inline;
+  }
+}
+
+/* Mobile filter sheet: spacious two-column options and custom checkboxes. */
+.filter-sheet-heading-copy {
+  display: grid;
+  gap: 10px;
+}
+
+.filter-sheet-logo {
+  display: inline-flex;
+  width: 120px;
+}
+
+.filter-sheet-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.filter-sheet-heading h2 {
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.filter-sheet-heading button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--reference-yellow);
+  color: #111111;
+  font-size: 24px;
+}
+
+.catalog-filter-form-sheet {
+  gap: 24px;
+}
+
+.catalog-filter-form-sheet .sidebar-category-list,
+.catalog-filter-form-sheet .sidebar-check-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+}
+
+.catalog-filter-form-sheet .sidebar-category-option,
+.catalog-filter-form-sheet .sidebar-check-option {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.catalog-filter-form-sheet .sidebar-category-option {
+  border: 1px solid #444444;
+  padding: 8px 10px;
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.catalog-filter-form-sheet .sidebar-category-all {
+  border-color: var(--reference-yellow);
+  background: rgba(255, 238, 0, 0.12);
+}
+
+.catalog-filter-form-sheet .sidebar-check-option {
+  color: #eeeeee;
+  font-size: 14px;
+}
+
+.catalog-filter-form-sheet .sidebar-check-option input,
+.catalog-filter-form-sheet .sidebar-category-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.catalog-filter-form-sheet .sidebar-check {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 2px solid #777777;
+  border-radius: 4px;
+}
+
+.catalog-filter-form-sheet .sidebar-check-option input:checked + .sidebar-check,
+.catalog-filter-form-sheet .sidebar-category-option input:checked + .sidebar-check {
+  border-color: var(--reference-yellow);
+  background: var(--reference-yellow);
+}
+
+.catalog-filter-form-sheet .sidebar-check-option input:checked + .sidebar-check::after,
+.catalog-filter-form-sheet .sidebar-category-option input:checked + .sidebar-check::after {
+  color: #111111;
+  content: '✓';
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.catalog-filter-form-sheet .sidebar-check-option input:focus-visible + .sidebar-check,
+.catalog-filter-form-sheet .sidebar-category-option input:focus-visible + .sidebar-check {
+  outline: 3px solid var(--reference-yellow);
+  outline-offset: 3px;
+}
+
+.catalog-filter-form-sheet .sidebar-option-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.catalog-filter-form-sheet .sidebar-option-count {
+  font-size: 11px;
+}
+
+.filter-sheet-actions {
+  margin-top: 24px;
+}
+
+.filter-sheet-actions a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+.filter-sheet-actions button {
+  min-height: 48px;
+  background: var(--reference-yellow);
+  color: #111111;
+  cursor: pointer;
+}
+
+.filter-sheet-actions button {
+  margin-left: auto;
+}
+
+@media (max-width: 359px) {
+  .catalog-filter-form-sheet .sidebar-category-list,
+  .catalog-filter-form-sheet .sidebar-check-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Reference typography for navigation and hero actions. */
+.home-nav a,
+.home-nav span,
+.home-btn {
+  letter-spacing: 0.06em;
 }

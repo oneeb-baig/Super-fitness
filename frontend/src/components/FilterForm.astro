@@ -84,7 +84,7 @@ const floorCount = totalCount ?? allFloorStockCount;
 
   {includeCategories && (
     <fieldset class="filter-group sidebar-category-group">
-      <legend>Inventory</legend>
+      <legend class={variant === 'sheet' ? 'sr-only' : undefined}>Inventory</legend>
       <div class="sidebar-category-list">
         <label class="sidebar-category-option sidebar-category-all">
           <input type="checkbox" name="category" value="" checked={selectedCategories.length === 0} />
@@ -120,6 +120,7 @@ const floorCount = totalCount ?? allFloorStockCount;
             value={option.value}
             checked={selectedConditions.includes(option.value)}
           />
+          {variant === 'sheet' && <span class="sidebar-check" aria-hidden="true"></span>}
           <span class="sidebar-option-label">{option.label}</span>
           <span class="sidebar-option-count">{option.count}</span>
         </label>
@@ -138,6 +139,7 @@ const floorCount = totalCount ?? allFloorStockCount;
             value={option.value}
             checked={selectedPriceRanges.includes(option.value)}
           />
+          {variant === 'sheet' && <span class="sidebar-check" aria-hidden="true"></span>}
           <span class="sidebar-option-label">{option.label}</span>
           <span class="sidebar-option-count">{facets ? facetCount('prices', option.value) : option.count}</span>
         </label>
@@ -156,6 +158,7 @@ const floorCount = totalCount ?? allFloorStockCount;
             value={option.value}
             checked={brandIsSelected(option.value, option.slugs)}
           />
+          {variant === 'sheet' && <span class="sidebar-check" aria-hidden="true"></span>}
           <span class="sidebar-option-label">{option.label}</span>
           <span class="sidebar-option-count">{facets ? groupedCount('brands', option.slugs) : option.count}</span>
         </label>

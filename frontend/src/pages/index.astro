@@ -80,8 +80,6 @@ const heroImageAlt = sectionText('hero', 'image_alt', 'Super Fitness warehouse g
 const heroStyle = `order:${sectionOrder('hero', 0)};`;
 const heroHeading = sectionText('hero', 'heading', 'NEW AND USED COMMERCIAL GYM EQUIPMENT.');
 const heroWords = heroHeading.split(' ');
-const heroFirstLine = heroWords.slice(0, 2).join(' ') || heroHeading;
-const heroSecondLine = heroWords.slice(2).join(' ');
 const quickActions = page ? sectionItems('quick_actions') : homeQuickActions.map((action) => ({ label: action.title, description: action.subtitle, url: action.href, accent: action.border }));
 const actionDescription = (item: CmsRecord) => itemText(item, 'description', itemText(item, 'subtitle'))
   .replace('{count}', String(totalListings))
@@ -150,8 +148,15 @@ const sortLabel = sortOptions.find((option) => option.value === sort)?.label ?? 
           <span class="home-live-feed"><span aria-hidden="true"></span>{sectionText('hero', 'live_feed', homeHeroContent.liveFeed)}</span>
         </div>
         <h1 id="home-hero-title" class="font-display">
-          <span class="home-hero-line">{heroFirstLine}</span>{' '}
-          <span class="home-hero-line">{heroSecondLine}</span>
+          {heroWords.map((word, index) => (
+            <>
+              <span class="home-hero-word">{word}</span>
+              {index < heroWords.length - 1 ? ' ' : ''}
+              {index === 3 && <br class="home-hero-break-desktop" />}
+              {index === 2 && <br class="home-hero-break-mobile" />}
+              {index === 4 && <br class="home-hero-break-mobile" />}
+            </>
+          ))}
         </h1>
         <p class="home-hero-copy">
           <span class="home-hero-copy-line">{sectionText('hero', 'description', homeHeroContent.copyLines.join(' '))}</span>

@@ -52,7 +52,10 @@ const hasActiveFilters = Boolean(
   <div class="filter-sheet-panel">
     <div class="filter-sheet-handle" aria-hidden="true"></div>
     <div class="filter-sheet-heading">
-      <h2 id={titleId}>Filter by</h2>
+      <div class="filter-sheet-heading-copy">
+        <a class="filter-sheet-logo" href="/" aria-label="Super Fitness home"><img src="/images/logo-full.webp" alt="Super Fitness New and Used Gym Equipment" width="299" height="99" /></a>
+        <h2 id={titleId}>Inventory</h2>
+      </div>
       <button type="button" data-filter-close aria-label="Close filters">×</button>
     </div>
     <FilterForm
@@ -74,7 +77,7 @@ const hasActiveFilters = Boolean(
     />
     <div class="filter-sheet-actions">
       {hasActiveFilters && <a href={resetUrl}>× Reset Filters</a>}
-      <noscript><button type="submit" form={formId}>Update results</button></noscript>
+      <button type="submit" form={formId}>Apply</button>
     </div>
   </div>
 </dialog>

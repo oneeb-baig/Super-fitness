@@ -28,6 +28,7 @@ html {
 body {
   margin: 0;
   min-width: 320px;
+  letter-spacing: 0.01em;
 }
 
 img {
@@ -63,9 +64,23 @@ a {
 }
 
 .font-display {
-  font-family: "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
+  font-family: Impact, "Arial Narrow", "Roboto Condensed", sans-serif;
   font-weight: 900;
-  letter-spacing: -0.035em;
+  letter-spacing: 0.08em;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  letter-spacing: 0.02em;
+}
+
+a,
+button {
+  letter-spacing: 0.02em;
 }
 
 .eyebrow {
@@ -875,9 +890,9 @@ a {
 }
 
 .home-page .font-display {
-  font-family: "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
+  font-family: Impact, "Arial Narrow", "Roboto Condensed", sans-serif;
   font-weight: 900;
-  letter-spacing: -0.04em;
+  letter-spacing: 0.08em;
 }
 
 .home-header {
@@ -1026,7 +1041,7 @@ a {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.78));
+  background: linear-gradient(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.25));
   pointer-events: none;
 }
 
